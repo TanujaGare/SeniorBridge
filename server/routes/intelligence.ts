@@ -88,7 +88,8 @@ function rankOpportunitiesFor(db: DB, ctx: ReturnType<typeof studentContext>, fo
       myApplication: o.my_application, score: Math.min(100, m.score + (m.eligible ? 12 * teaches.length : 0)), // goal relevance: +12 per gap skill practised
       eligible: m.eligible, reasons, missingRequirements: m.missingRequirements, teaches,
     };
-  }).sort((a, b) => Number(b.eligible) - Number(a.eligible) || b.score - a.score);
+  // Goal-driven order: eligible first, then the most gap skills practised, then overall fit
+  }).sort((a, b) => Number(b.eligible) - Number(a.eligible) || b.teaches.length - a.teaches.length || b.score - a.score);
 }
 
 /**
