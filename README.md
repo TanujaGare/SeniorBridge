@@ -1,0 +1,265 @@
+# SeniorBridge
+
+**Find the Right Senior. Get the Right Guidance. Grow Together.**
+
+SeniorBridge is an intelligent campus mentorship and opportunity platform. It connects juniors with the seniors who have *actually done* what the juniors want to learn: projects, internships, hackathons, placements. It also gives seniors verified, measurable recognition for helping.
+
+| | |
+|---|---|
+| **Chosen vertical** | **Campus** |
+| **Live application** | _Add your deployed URL here after deployment (see [Deployment](#16-deployment))_ |
+| **GitHub repository** | https://github.com/TanujaGare/SeniorBridge |
+| **Demo access** | One-click **Junior / Senior / Admin** demo buttons on the landing and login pages (sample data) |
+
+---
+
+## 1. Problem statement
+
+A college has hundreds of experienced seniors, but juniors don't know:
+
+- which senior has real experience in their area of interest (ML, DSA, web, core branches…)
+- whom to approach for internships, placements or hackathons
+- whether that senior is available, or how to approach them without feeling awkward
+- which seniors have **actual** experience rather than just claiming expertise
+
+Today this happens through scattered WhatsApp groups, personal contacts and clubs. Seniors get random messages with no structure, and they get nothing back for the time they give.
+
+**Core problem:** there is no organised, intelligent and mutually beneficial campus mentorship ecosystem that matches students on real skills, experience, needs and availability.
+
+## 2. Target audience and personas
+
+| Persona | Need |
+|---|---|
+| **Riya**, 2nd-year CSE junior | Knows basic Python and wants ML guidance, a first hackathon team and internship advice. Hesitant to message seniors directly. |
+| **Aditya**, final-year CSE senior | Has ML projects and an internship. Wants to help, but on structured terms, and wants recognition for it. |
+| **Campus admin / T&P cell** | Wants a safe platform: verified mentors, moderation, and analytics on where mentors are needed. |
+
+## 3. Proposed solution
+
+A two-sided platform with three roles (**Junior, Senior, Admin**):
+
+- **Juniors** describe their need in plain language, get ranked and explained mentor recommendations, send requests (optionally anonymously), book real time slots, ask anonymous questions, find skill gaps and apply to opportunities.
+- **Seniors** build a portfolio, receive *relevant* requests, schedule sessions, answer routed questions, post opportunities, and earn credits, levels and badges from **confirmed** sessions.
+- **Admins** verify mentor portfolios, moderate reports, monitor unanswered requests and inactive mentors, manage categories, and see demand-vs-supply analytics.
+
+## 4. Core features (all implemented and working)
+
+1. **Intelligent mentor matching engine**: natural-language parsing plus a transparent weighted score (0–100) with a per-criterion breakdown and plain-language reasons.
+2. **Smart guidance requests**: statuses `pending → accepted → scheduled → completed` (plus `rejected` / `cancelled`). Mentors can accept, decline, ask for clarification, or suggest another mentor (picked from the engine's ranked list). Duplicate open requests are blocked.
+3. **Anonymous questions**: routed to mentors in that category, identity hidden from everyone, follow-ups by the asker, abuse/spam filter, rate limits, reporting. An admin can reveal identity **only for reported questions**, and every reveal is audit-logged.
+4. **Mentor portfolio**: skills, categories, projects, internships, hackathons, certifications, achievements, availability, history and ratings. **Verified** badges appear only on entries an admin has reviewed.
+5. **Rewards and recognition**: credits (configurable: 15 for project/hackathon guidance, 10 otherwise), 4 mentor levels, 6 badges, Mentor of the Month, top-rated and most-active leaderboards, and certificate eligibility (platform-issued, not official college credit).
+6. **Opportunity and collaboration hub**: hackathon teams, open source, study groups, research and more. Juniors see a personal fit score. Owners review applicants sorted by skill match. Positions are enforced and the post auto-closes when full.
+7. **Availability and scheduling**: weekly slots in campus time (IST), concrete openings for the next 14 days, booking, rescheduling and cancelling, **double-booking prevention** (application check plus a database unique index).
+8. **Feedback and trust**: 4-dimension ratings, one review per completed session, mentors can't rate themselves, mentors can reply, and reviews can be reported.
+9. **Skill-gap planner**: compares current skills with a goal path (e.g. *Data Analyst Internship*), shows have / partial / missing skills with reasons and milestones, and links to "find mentors for my gaps".
+10. **Notifications, settings and account deactivation** (personal data anonymised).
+11. **Admin console**: analytics, user management (suspend/reactivate), portfolio verification, moderation queue, 48-hour unanswered monitor, inactive mentors, categories and audit log.
+
+## 5. Intelligent matching algorithm
+
+### 5.1 Understanding the request (rule-based NLP, `server/services/parser.ts`)
+Free text is mapped with a curated knowledge base (`server/services/knowledge.ts`):
+
+- **Skills**: 40+ canonical skills with aliases (`ml` → *machine learning*, `reactjs` → *react*, `dbms` → *sql*). Matching is token-safe (`html` does not match `ml`, and `c++` is handled correctly).
+- **Guidance categories**: from keywords (*internship*, *hackathon*, *GATE*…) and inferred from skill clusters.
+- **Branch and year**: e.g. "second-year computer science" becomes year 2, CSE.
+- **Communication preference**: in-person, video call or chat.
+- **Career goal**: used by the skill-gap engine.
+
+Structured filters on the form and the junior's saved profile (branch, year) fill in anything the text doesn't mention.
+
+### 5.2 Scoring (`server/services/matching.ts`)
+
+| Criterion | Weight | How the 0–1 sub-score is computed |
+|---|---|---|
+| Skill relevance | 30% | exact skill = 1, related skill in the same cluster = 0.5, averaged over requested skills |
+| Guidance category | 20% | mentor guides in the category = 1, related category = 0.5 |
+| Project experience | 15% | 0.5 per *relevant* project (mentions a requested skill or topic) + 0.15 per other project, capped at 1 |
+| Internships and hackathons | 10% | internships weigh more for internship/placement requests, hackathons more for hackathon requests |
+| Branch relevance | 10% | same branch 1, related branch (e.g. CSE/IT/AI&DS) 0.6, other 0.2 |
+| Availability | 10% | weekly slots (4+ = full) × load factor (active mentees / max mentees) |
+| Communication | 5% | 1 if the mentor offers the preferred method |
+
+```
+score = Σ (weight_i / Σ applicable weights) × 100 × subscore_i
+```
+
+- **Missing information is handled**: a criterion the junior didn't specify (e.g. no preferred communication) is left out, and the remaining weights are re-normalised to 100.
+- **Trust weighting**: self-reported portfolio entries count ×0.75, and admin-verified entries count in full.
+- **Hard exclusions**: inactive accounts, mentors marked unavailable, and seniors who are not ahead of the junior's year.
+- **Threshold**: results under 35 are hidden. If nothing qualifies, the UI suggests categories that do have available mentors, and offers anonymous questions instead.
+- Every result shows its **reasons** ("Built 2 relevant projects", "Interned at…", "Same branch") and an expandable **points breakdown**.
+- The score is **compatibility, not a guarantee of mentorship quality**, and the UI says so.
+
+### 5.3 Other intelligent mechanisms
+- **Skill-gap identification** (`server/services/insights.ts`): 11 predefined goal paths, each requirement satisfiable by any one of several alternatives (e.g. *C++ / Java / Python*). Coverage = owned (1) + related-but-specialised (0.25) over the number of requirements. General foundations such as Python do **not** count as partial knowledge of specialised skills.
+- **Opportunity matching**: skills 60%, eligibility 20% (year/branch), deadline urgency 10%, openings left 10%. Ineligible opportunities are flagged and capped at 30.
+- **Applicant ranking** for opportunity owners by skill overlap.
+- **Demand-vs-supply analytics** for admins (requests + questions per category against available mentors), highlighting mentor shortages.
+
+No paid AI API is used. All intelligence is deterministic, explainable and works offline.
+
+## 6. System architecture
+
+```
+Browser (React + Vite + Tailwind, TypeScript)
+        │  JSON over HTTPS, httpOnly session cookie
+        ▼
+Express API (Node 24, TypeScript run natively)
+  ├─ http.ts        auth, RBAC guards, validation helper, rate limiter, errors
+  ├─ routes/        auth · profile · mentors/match · requests/sessions · community · platform/admin
+  ├─ services/      parser · matching · insights (skill gap, opportunities) · rewards · time
+  └─ db.ts          SQLite via built-in node:sqlite (WAL, FKs, prepared-statement cache)
+        ▼
+SQLite database file (auto-created and seeded on first start)
+```
+
+The API and the built React app are served by **one** Node service, so there's a single deployment and no CORS.
+
+## 7. Database structure
+
+19 relational tables with primary keys, foreign keys (`ON DELETE CASCADE`), `CHECK` constraints, unique constraints and indexes (see `server/db.ts`):
+
+`users`, `skills`, `user_skills`, `categories`, `mentor_profiles`, `mentor_categories`, `mentor_experiences`, `availability_slots`, `mentorship_requests`, `sessions`, `mentor_credits`, `feedback`, `questions`, `answers`, `opportunities`, `applications`, `notifications`, `reports`, `admin_actions`.
+
+Integrity rules enforced **by the database** as well as the API:
+- `sessions`: partial unique indexes on `(mentor_id, starts_at)` and `(junior_id, starts_at)` WHERE `status='scheduled'`, so no double booking
+- `mentor_credits.session_id UNIQUE`: credits can't be awarded twice for one session
+- `feedback.session_id UNIQUE` and `CHECK (junior_id <> mentor_id)`: one review per session, no self-rating
+- `applications UNIQUE (opportunity_id, applicant_id)` and `reports UNIQUE (reporter_id, target_type, target_id)`
+
+## 8. Technology stack
+
+| Layer | Choice | Why |
+|---|---|---|
+| Frontend | React 18, Vite 6, TypeScript, Tailwind CSS 4, React Router, lucide-react | fast, typed, accessible UI with a small bundle (pages are lazy-loaded) |
+| Backend | Node.js 24 + Express 4 (TypeScript via native type stripping) | no build step for the server, simple deployment |
+| Database | SQLite (`node:sqlite`, built into Node) | zero external services, relational constraints, fast |
+| Auth | bcrypt password hashes + JWT in an httpOnly, SameSite=Lax cookie | no tokens readable by JavaScript |
+| Validation | zod | every request body is validated on the server |
+| Security | helmet (CSP and headers), custom rate limiter, JSON-only CSRF guard | |
+| Testing | Node's built-in test runner (`node --test`) | no extra test dependencies |
+
+Runtime dependencies: only 6 (`express`, `bcryptjs`, `jsonwebtoken`, `zod`, `cookie-parser`, `helmet`).
+
+## 9. Main workflows
+
+1. **Junior finds a mentor**: *Find mentors* → describe the need → see what was understood → ranked, explained mentors → *View profile* / *Request guidance* (form pre-filled).
+2. **Request lifecycle**: junior sends (optionally anonymously) → mentor is notified → accept / decline / ask for clarification / suggest a better mentor → junior books a slot → session `scheduled`.
+3. **Completion and credits**: after the start time, **both** participants confirm → session `completed`, request `completed`, credits awarded once → junior leaves feedback → mentor stats, level and leaderboard update.
+4. **Opportunities**: senior posts → juniors see a personal fit score and apply → owner accepts or rejects (positions enforced) → applicants are notified.
+5. **Anonymous Q&A**: junior asks → routed to up to 5 available mentors in that category → seniors answer → asker follows up → anyone can report.
+6. **Admin**: verify portfolios → moderate reports (hide content, suspend, reveal anonymous author with a logged reason) → monitor stale requests and inactive mentors.
+
+## 10. How to use (demo script for judges)
+
+Open the live URL and use the one-click demo buttons. All demo people and records are fictional sample data, marked with a *Demo* badge.
+
+1. **Junior demo** → *Find mentors* → click **Use example text** → **Find matching seniors**. See the parsed requirement, ranked mentors, reasons and "Why this score?" breakdown.
+2. Click **Request guidance** on Aditya Patil → submit.
+3. *Sessions* → **Confirm it happened** on "Guidance on my first ML project" (the senior already confirmed it) → session completes and **15 credits** are awarded → **Give feedback**.
+4. *Skill-gap planner* → goal "Data analyst internship" → see the gaps → **Find mentors for my gaps**.
+5. *Opportunities* → see opportunities ranked by fit → **Apply**. *Ask seniors* → post an anonymous question.
+6. Log out → **Senior demo** → *Requests* → open the new request → **Accept** → pick a slot to schedule. Check *Recognition* for level, badges and credit history. *Opportunities → Post & manage* to review applicants.
+7. Log out → **Admin demo** → *Overview* (demand vs supply), *Users* → **Review** a senior → verify entries, *Moderation* → handle the sample report.
+
+## 11. Local setup
+
+Requirements: **Node.js 22.18+** (24 recommended; it provides `node:sqlite` and native TypeScript execution).
+
+```bash
+git clone https://github.com/TanujaGare/SeniorBridge.git
+cd SeniorBridge
+npm install
+cp .env.example .env        # optional for local dev
+npm run build               # builds the React app into dist/
+npm start                   # http://localhost:3001 (API + app), DB seeded automatically
+```
+
+Development with hot reload (two terminals):
+
+```bash
+npm run dev          # API on :3001 (restarts on change)
+npm run dev:client   # Vite on :5173, proxies /api to :3001
+```
+
+To reset the demo data, delete the `data/` folder and restart.
+
+## 12. Environment variables
+
+| Variable | Required | Example / default | Purpose |
+|---|---|---|---|
+| `JWT_SECRET` | **yes in production** | `<long random string>` | signs session tokens. The server refuses to start in production without it |
+| `NODE_ENV` | recommended | `production` | enables secure cookies |
+| `PORT` | no | `3001` | HTTP port |
+| `DATABASE_PATH` | no | `./data/seniorbridge.db` | SQLite file location |
+| `DEMO_MODE` | no | `true` | enables the one-click demo logins (`false` disables them) |
+
+No secrets are committed. `.env` is git-ignored, and only `.env.example` (placeholders) is in the repo.
+
+## 13. Deployment
+
+The repo includes a **Render Blueprint** (`render.yaml`):
+
+1. Push the repo to GitHub (public).
+2. On [render.com](https://render.com) → **New → Blueprint** → select this repository → **Apply**.
+   Render runs `npm ci --include=dev && npm run build`, starts with `npm start`, and **auto-generates `JWT_SECRET`**.
+3. Open the `*.onrender.com` URL. `/api/health` should return `{"ok":true}`.
+
+Any Node 22.18+ host works the same way (build: `npm ci --include=dev && npm run build`, start: `npm start`, set `JWT_SECRET` and `NODE_ENV=production`).
+
+## 14. Security and privacy
+
+- Passwords are hashed with **bcrypt**. Sessions live in **httpOnly, SameSite=Lax, Secure** cookies (7-day expiry). The user is re-loaded on every request, so suspensions apply immediately.
+- **Role-based access control on the server** (`requireRole`) plus **ownership checks** on every mutation (only the requested mentor can respond, only participants can book or confirm, only owners manage opportunities, only mentees review). The UI hiding buttons is never the only protection.
+- **Server-side validation** of every input with zod (lengths, enums, dates, ranges). Parameterised SQL everywhere, with no string-built user input.
+- **CSRF**: state-changing `/api` calls must be `application/json`, which a cross-site form cannot send.
+- **Rate limits** on login/registration, requests, questions, answers, reports and opportunity posts. Abuse and spam filter on user content.
+- **helmet** security headers with a strict Content-Security-Policy. Body size limit of 50 KB. Generic 500 messages with no stack traces sent to clients.
+- **Privacy**: email hidden unless the user opts in. Anonymous identities are never sent to other users, and an admin reveal requires a report and a reason and is audit-logged. **Account deactivation** erases name, email, bio, skills and slots and cancels open work.
+- Admins cannot be self-registered.
+- Honest data: unverified achievements are labelled *Self-reported*. Recognition is described as platform-issued. Sample data is clearly marked as demo data.
+
+## 15. Testing
+
+```bash
+npm test         # 27 automated tests (node:test), API tests use an in-memory database
+npm run typecheck
+```
+
+**Engine unit tests** (`server/tests/engines.test.ts`): NL parsing of the example requirement, `html`≠`ml`, alias normalisation, ranking order, score = sum of breakdown, perfect/empty profiles, weight re-normalisation for missing criteria, exclusion of unavailable, inactive and non-senior mentors, partial credit for related skills, skill gap (including unknown goals), opportunity eligibility, level rules (low ratings can't level up).
+
+**API integration tests** (`server/tests/api.test.ts`): registration validation (weak password, self-registering as admin), login/logout/duplicate email/wrong password, CSRF guard, RBAC (junior → admin/senior endpoints = 403, anonymous = 401), NL matching from the DB (ranked, explained, unavailable mentors excluded), no-match suggestions, empty input, skill gap. The **full workflow**: request → duplicate blocked → anonymous identity hidden → booking before acceptance blocked → another junior can't respond → accept → book → **double booking blocked (409)** → wrong weekday rejected → early completion blocked. **Two-party confirmation** awards 15 credits exactly once; outsiders get 403; mentors can't review themselves; invalid ratings rejected; duplicate reviews blocked. Anonymous Q&A privacy, abuse filter, juniors can't answer, admin reveal requires a report and is logged. Opportunities: past deadline rejected, duplicate application blocked, non-owner can't decide, positions enforced. Deactivation: wrong password rejected, data anonymised, login blocked; demo accounts protected.
+
+Latest local run: **27 passed, 0 failed**.
+
+## 16. Assumptions and limitations
+
+- Single campus, single time zone (IST). Slots are weekly recurring times in campus time.
+- SQLite on one server instance. On free hosting tiers the disk is **ephemeral**, so data resets to the demo seed when the instance restarts. For production, mount a persistent disk or move to managed Postgres (the SQL is standard).
+- Notifications are in-app only (no email or calendar integration). Session meeting links are arranged by participants.
+- The NLP is rule-based with a curated vocabulary. Unknown terms are kept as custom skills but get no alias or cluster understanding.
+- Skill-gap paths are a predefined, editable knowledge map, **not** derived from live industry data.
+- Verification depends on an administrator reviewing evidence offline. College email ownership is not verified by OTP in this version.
+- Credits, levels and certificates are platform recognition, not official college credit.
+- The in-memory rate limiter assumes a single instance.
+
+## 17. Project structure
+
+```
+server/
+  index.ts            entry: open DB, seed, serve API + dist/
+  app.ts              express app, security middleware, routes, error handler
+  db.ts               schema + typed SQLite wrapper
+  http.ts             auth/RBAC, validation, rate limiter, errors
+  repo.ts             shared queries (candidates, stats, skills, notifications)
+  seed.ts             demo data (clearly marked)
+  routes/             auth, profile, mentors (+insights), requests (+sessions, feedback), community, platform (+admin)
+  services/           knowledge, parser, matching, insights, rewards, time
+  tests/              engines.test.ts, api.test.ts
+client/
+  src/main.tsx        router and role guards
+  src/components/     Layout, UI kit, SlotPicker
+  src/pages/          17 pages (Landing, Auth, Dashboard, Match, Growth, Mentor*, Requests, Sessions, Questions, Opportunities, Achievements, Notifications, Profile, Settings, Admin)
+```
