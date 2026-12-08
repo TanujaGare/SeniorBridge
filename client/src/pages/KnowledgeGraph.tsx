@@ -31,7 +31,7 @@ function RadialGraph({ data, onSelect }: { data: GraphView; onSelect: (id: strin
   }, [data, c]);
   const all = [{ ...data.center, depth: 0 }, ...data.related];
   return (
-    <svg viewBox={`0 0 ${size} ${size}`} className="h-auto w-full max-w-[560px]" role="img" aria-label={`Graph around ${data.center.label}: ${data.related.length} connected nodes. The same information is listed below.`}>
+    <svg viewBox={`0 0 ${size} ${size}`} className="h-auto w-full max-w-[560px]" role="group" aria-label={`Graph around ${data.center.label}: ${data.related.length} connected nodes. The same information is listed below.`}>
       {data.edges.map((e) => {
         const a = layout.get(e.from), b = layout.get(e.to);
         return a && b ? <line key={`${e.from}-${e.to}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#cbd5e1" strokeWidth="1" /> : null;
@@ -41,7 +41,9 @@ function RadialGraph({ data, onSelect }: { data: GraphView; onSelect: (id: strin
         if (!p) return null;
         const r = n.depth === 0 ? 16 : n.depth === 1 ? 9 : 6;
         return (
-          <g key={n.id} transform={`translate(${p.x},${p.y})`} className="cursor-pointer" onClick={() => onSelect(n.id)}>
+          <g key={n.id} transform={`translate(${p.x},${p.y})`} className="cursor-pointer" role="button" tabIndex={0}
+            aria-label={`Explore ${n.label} (${n.type})`} onClick={() => onSelect(n.id)}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(n.id); } }}>
             <circle r={r} fill={TYPE_STYLE[n.type].color} stroke="white" strokeWidth="2" opacity={n.depth === 2 ? 0.75 : 1} />
             {n.depth < 2 && <text y={r + 12} textAnchor="middle" fontSize={n.depth === 0 ? 13 : 10} fill="#0f1b3d" fontWeight={n.depth === 0 ? 600 : 400}>{n.label.length > 22 ? `${n.label.slice(0, 21)}…` : n.label}</text>}
             <title>{`${n.label} (${n.type})`}</title>
@@ -61,7 +63,7 @@ export default function KnowledgeGraph() {
   const search = useApi<GraphSearch>(`/intel/graph/search?q=${encodeURIComponent(searchTerm)}`);
   const explore = useApi<GraphView>(`/intel/graph/explore?node=${encodeURIComponent(node)}`);
   const select = (id: string) => setParams({ node: id });
-  useEffect(() => { window.scrollTo({ top: 0, behavior: 'smooth' }); }, [node]);
+  useEffect(() => { window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }, [node]);
 
   const grouped = useMemo(() => {
     const g: Record<string, RelatedNode[]> = {};
@@ -83,7 +85,7 @@ export default function KnowledgeGraph() {
           <ul className="mt-3 max-h-[28rem] space-y-1 overflow-y-auto">
             {search.data?.nodes.map((n) => (
               <li key={n.id}>
-                <button onClick={() => select(n.id)} className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-slate-50 ${n.id === node ? 'bg-brand-50' : ''}`}>
+                <button onClick={() => select(n.id)} aria-current={n.id === node ? 'true' : undefined} className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-slate-50 ${n.id === node ? 'bg-brand-50' : ''}`}>
                   <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: TYPE_STYLE[n.type].color }} aria-hidden />
                   <span className="flex-1 truncate">{n.label}</span>
                   <span className="text-xs text-slate-500">{n.type} · {n.connections}</span>

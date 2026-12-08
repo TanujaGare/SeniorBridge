@@ -45,6 +45,20 @@ A two-sided platform with three roles (**Junior, Senior, Admin**):
 - **Seniors and alumni** preserve knowledge in Campus Memory, build a portfolio, receive *relevant* requests, schedule sessions, answer routed questions, post opportunities, and earn credits, levels and badges from **confirmed** sessions.
 - **Admins** verify Campus Memory entries, opportunities and mentor portfolios, moderate reports, monitor unanswered requests and inactive mentors, manage categories, and see demand-vs-supply analytics.
 
+### 3.1 How each part of the problem is solved
+
+| Problem (section 1) | What SeniorBridge does | Where | Verified by |
+|---|---|---|---|
+| Juniors don't know which senior has relevant experience | NL request parsing plus a weighted, explained match score; graph search on real projects and internships | `services/parser.ts`, `services/matching.ts`, `services/graph.ts` | engines, api, services tests |
+| Claimed vs **actual** experience | Admin verification of portfolio entries, Memory and opportunities. Verified evidence outweighs self-reported evidence in ranking | `routes/platform.ts`, `routes/intelligence.ts` | intelligence and services tests |
+| Hesitation to approach seniors | Anonymous requests and questions, with structured request states | `routes/requests.ts`, `routes/community.ts` | api tests |
+| Senior availability | Weekly slots, 14-day openings, double-booking prevention (app check plus unique index) | `routes/requests.ts`, `services/time.ts` | api tests (409 on double booking) |
+| Seniors get nothing back | Credits only from **two-party confirmed** sessions, levels, badges, leaderboards | `services/rewards.ts` | engines and api tests |
+| Knowledge disappears every batch | **Campus Knowledge Memory**, searchable, explained and auto-linked into the graph | `services/memory.ts` | intelligence and services tests |
+| No view of missing skills for a goal | **Goal-to-Achievement Navigator**: gap → roadmap → resources → seniors → projects → opportunities | `services/navigator.ts`, `services/insights.ts` | intelligence tests (roadmap changes after learning a skill) |
+| No idea which opportunities fit and why | **Opportunity Intelligence**: fit score, reasons, missing requirements, verified badge | `services/navigator.ts`, `services/insights.ts` | intelligence tests |
+| Safety and moderation | Reports, abuse filter, audit-logged admin actions, suspension | `routes/platform.ts` | api tests |
+
 ## 4. Campus intelligence engines (the core differentiator)
 
 All engines read live database records. Recommendations change as soon as a profile, a Campus Memory entry or an opportunity changes. Verified items (reviewed by a campus admin) are labelled **Verified**; everything else is labelled **Unverified** or **Self-reported**.
@@ -163,7 +177,7 @@ SQLite database file (auto-created and seeded on first start)
 
 - Strict TypeScript end to end. Client response types for the intelligence APIs come from the server engines through type-only imports (`client/src/lib/types.ts`), so the two sides can't drift apart.
 - The business logic lives in pure, unit-tested services. Routes only validate (zod), authorise and delegate.
-- **CI** (`.github/workflows/ci.yml`) runs typecheck, the 35 tests and a production build on every push.
+- **CI** (`.github/workflows/ci.yml`) runs a dependency audit (fails on any high-severity advisory), typecheck, the 46 tests with coverage, and a production build on every push. Dependabot keeps dependencies and actions patched.
 
 On Vercel, the React build is served from the CDN and the whole API runs as one serverless function on the same domain, so there's no CORS. Locally, `npm start` serves both from one Node process.
 
@@ -183,7 +197,7 @@ Integrity rules enforced **by the database** as well as the API:
 
 | Layer | Choice | Why |
 |---|---|---|
-| Frontend | React 18, Vite 6, TypeScript, Tailwind CSS 4, React Router, lucide-react | fast, typed, accessible UI with a small bundle (pages are lazy-loaded) |
+| Frontend | React 18, Vite 6, TypeScript, Tailwind CSS 4, React Router 7, lucide-react | fast, typed, accessible UI with a small bundle (pages are lazy-loaded) |
 | Backend | Node.js + Express 4 (TypeScript; run natively locally, bundled with esbuild for Vercel) | one codebase for local server and serverless |
 | Database | SQLite (`node:sqlite`, built into Node) | zero external services, relational constraints, fast |
 | Auth | bcrypt password hashes + JWT in an httpOnly, SameSite=Lax cookie | no tokens readable by JavaScript |
@@ -274,12 +288,23 @@ Any Node 22.18+ server can also run it as one long-lived process (`npm run build
 - **helmet** security headers with a strict Content-Security-Policy. Body size limit of 50 KB. Generic 500 messages with no stack traces sent to clients.
 - **Privacy**: email hidden unless the user opts in. Anonymous identities are never sent to other users, and an admin reveal requires a report and a reason and is audit-logged. **Account deactivation** erases name, email, bio, skills and slots and cancels open work.
 - Admins cannot be self-registered.
+- **Dependencies**: `npm audit` reports **0 known vulnerabilities**. CI fails on any high-severity advisory, and Dependabot opens weekly update PRs. The JWT secret is required in production and is never committed (`.env.example` only).
 - Honest data: unverified achievements are labelled *Self-reported*. Recognition is described as platform-issued. Sample data is clearly marked as demo data.
+
+## 15.1 Accessibility (WCAG 2.1 AA practices)
+
+- Semantic landmarks, `lang="en"`, and a **skip-to-content** link. Every form control has a programmatic label, with hints and errors linked by `aria-describedby`.
+- Visible `:focus-visible` outlines. Everything works by keyboard: modals are native `<dialog>` elements (focus trap, Escape to close), Escape closes the mobile menu, and **knowledge-graph nodes are focusable buttons** (Enter or Space to explore).
+- The graph SVG is never the only view: the same nodes, with their explanation paths, are also given as a grouped list. The current node is marked with `aria-current`.
+- Live results use `aria-live` regions. The star rating is a labelled `radiogroup`. Icons are `aria-hidden`, and status is never shown by colour alone (text badges such as *Verified*, *Unverified*, *Not eligible yet*).
+- `prefers-reduced-motion` disables animations and smooth scrolling. The layout is responsive down to 320 px.
 
 ## 16. Testing
 
 ```bash
-npm test         # 35 automated tests (node:test), API tests use an in-memory database
+npm test               # 46 automated tests (node:test), API tests use an in-memory database
+npm run test:coverage  # same suite with a coverage report (~90% of server lines)
+npm run audit          # dependency vulnerability check
 npm run typecheck
 ```
 
@@ -289,7 +314,9 @@ npm run typecheck
 
 **Intelligence tests** (`server/tests/intelligence.test.ts`): the graph contains all 5 node types with an explanation path on every related node, juniors are never exposed in the graph, the navigator composes gap, roadmap, memory, graph seniors, projects and opportunities (all with reasons), **recommendations change after "I've learned SQL"** (SQL disappears from the roadmap and readiness rises), the goal is persisted, Memory search explains matches and the verified filter works, juniors can't post, new entries are auto-tagged into the graph, no self-upvotes, only admins verify, and opportunity missing requirements and newly posted opportunities are scored immediately.
 
-Latest local run: **35 passed, 0 failed**. The deployed app was also checked end to end on 8 Dec 2026: health check, SPA routes, demo login, NL matching, and register → request → accept → book (status `scheduled`).
+**Service and hardening tests** (`server/tests/services.test.ts`): the read-model cache is reused until a write changes rows, then recomputed; Memory ranking (skill/title beat body hits, verified and helpful only break ties, capped bonus); graph edges are bidirectional with explanation paths; verified experience outranks bare claims; security headers (CSP, nosniff, no `x-powered-by`); httpOnly/SameSite cookie; malformed (400) and oversized (413) bodies; SQL metacharacters treated as data.
+
+Latest local run: **46 passed, 0 failed**, with about **90% line coverage** of server code. The deployed app was also checked end to end on 8 Dec 2026: health check, SPA routes, demo login, NL matching, and register → request → accept → book (status `scheduled`).
 
 ## 17. Assumptions and limitations
 

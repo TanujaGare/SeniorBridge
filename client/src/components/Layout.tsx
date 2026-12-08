@@ -36,6 +36,13 @@ export const Logo = ({ light }: { light?: boolean }) => (
 export default function Layout() {
   const { user, logout, refresh } = useAuth();
   const [open, setOpen] = useState(false);
+  // Escape closes the mobile menu, like a native dialog
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -92,7 +99,7 @@ export default function Layout() {
       </div>
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-          <div className="absolute inset-0 bg-navy-950/60" onClick={() => setOpen(false)} />
+          <div className="absolute inset-0 bg-navy-950/60" aria-hidden onClick={() => setOpen(false)} />
           <div className="absolute inset-y-0 left-0 flex w-72 flex-col overflow-y-auto bg-navy-900 p-4">
             <div className="mb-6 flex items-center justify-between px-2">
               <Logo light />
