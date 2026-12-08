@@ -14,10 +14,16 @@ export function metaRoutes() {
   r.get('/', (req, res) => {
     res.json({
       categories: req.db.all('SELECT slug, name FROM categories WHERE active = 1 ORDER BY id'),
-      branches: BRANCHES, commMethods: COMM_METHODS, opportunityTypes: OPPORTUNITY_TYPES,
+      branches: BRANCHES,
+      commMethods: COMM_METHODS,
+      opportunityTypes: OPPORTUNITY_TYPES,
       goals: GOAL_PATHS.map((g) => ({ id: g.id, label: g.label })),
-      matchWeights: MATCH_WEIGHTS, minMatchScore: MIN_MATCH_SCORE, opportunityWeights: OPPORTUNITY_WEIGHTS,
-      creditRules: CREDIT_RULES, levels: LEVELS, demoMode: process.env.DEMO_MODE !== 'false',
+      matchWeights: MATCH_WEIGHTS,
+      minMatchScore: MIN_MATCH_SCORE,
+      opportunityWeights: OPPORTUNITY_WEIGHTS,
+      creditRules: CREDIT_RULES,
+      levels: LEVELS,
+      demoMode: process.env.DEMO_MODE !== 'false',
     });
   });
   return r;
@@ -27,7 +33,12 @@ export function notificationRoutes() {
   const r = Router();
   r.use(requireAuth);
   r.get('/', (req, res) => {
-    res.json({ notifications: req.db.all('SELECT id, message, link, read, created_at FROM notifications WHERE user_id = ? ORDER BY id DESC LIMIT 100', req.user!.id) });
+    res.json({
+      notifications: req.db.all(
+        'SELECT id, message, link, read, created_at FROM notifications WHERE user_id = ? ORDER BY id DESC LIMIT 100',
+        req.user!.id,
+      ),
+    });
   });
   r.post('/read-all', (req, res) => {
     req.db.run('UPDATE notifications SET read = 1 WHERE user_id = ?', req.user!.id);
@@ -45,16 +56,21 @@ export function rewardRoutes() {
   r.use(requireAuth);
 
   r.get('/me', requireRole('senior'), (req, res) => {
-    const history = req.db.all('SELECT amount, reason, created_at FROM mentor_credits WHERE mentor_id = ? ORDER BY id DESC LIMIT 50', req.user!.id);
+    const history = req.db.all(
+      'SELECT amount, reason, created_at FROM mentor_credits WHERE mentor_id = ? ORDER BY id DESC LIMIT 50',
+      req.user!.id,
+    );
     res.json({ ...mentorSummary(req.db, req.user!.id), history, rules: CREDIT_RULES });
   });
 
   /** Leaderboards computed from completed sessions, credits and feedback */
   r.get('/leaderboard', (req, res) => {
-    const mostActive = req.db.all(`SELECT u.id, u.name, u.branch, u.year, COALESCE(SUM(mc.amount), 0) AS credits, COUNT(mc.id) AS sessions
+    const mostActive = req.db
+      .all(`SELECT u.id, u.name, u.branch, u.year, COALESCE(SUM(mc.amount), 0) AS credits, COUNT(mc.id) AS sessions
                                    FROM users u JOIN mentor_credits mc ON mc.mentor_id = u.id
                                    WHERE u.role = 'senior' AND u.status = 'active' GROUP BY u.id ORDER BY credits DESC, sessions DESC LIMIT 10`);
-    const topRated = req.db.all(`SELECT u.id, u.name, u.branch, u.year, ROUND(AVG(f.overall), 2) AS rating, COUNT(f.id) AS reviews
+    const topRated = req.db
+      .all(`SELECT u.id, u.name, u.branch, u.year, ROUND(AVG(f.overall), 2) AS rating, COUNT(f.id) AS reviews
                                  FROM users u JOIN feedback f ON f.mentor_id = u.id
                                  WHERE u.role = 'senior' AND u.status = 'active' GROUP BY u.id HAVING COUNT(f.id) >= 2
                                  ORDER BY rating DESC, reviews DESC LIMIT 10`);
@@ -76,32 +92,79 @@ export function dashboardRoutes() {
   r.get('/', (req, res) => {
     const db = req.db;
     const uid = req.user!.id;
-    const upcoming = db.all(`SELECT s.id, s.starts_at, s.duration_min, r.title, m.name AS mentor_name, j.name AS junior_name
+    const upcoming = db.all(
+      `SELECT s.id, s.starts_at, s.duration_min, r.title, m.name AS mentor_name, j.name AS junior_name
                              FROM sessions s JOIN mentorship_requests r ON r.id = s.request_id
                              JOIN users m ON m.id = s.mentor_id JOIN users j ON j.id = s.junior_id
-                             WHERE (s.mentor_id = ? OR s.junior_id = ?) AND s.status = 'scheduled' AND s.starts_at > ? ORDER BY s.starts_at LIMIT 5`, uid, uid, new Date().toISOString());
-    const toConfirm = db.get(`SELECT COUNT(*) AS n FROM sessions WHERE status = 'scheduled' AND starts_at <= ? AND
+                             WHERE (s.mentor_id = ? OR s.junior_id = ?) AND s.status = 'scheduled' AND s.starts_at > ? ORDER BY s.starts_at LIMIT 5`,
+      uid,
+      uid,
+      new Date().toISOString(),
+    );
+    const toConfirm = db.get(
+      `SELECT COUNT(*) AS n FROM sessions WHERE status = 'scheduled' AND starts_at <= ? AND
                               ((mentor_id = ? AND mentor_confirmed = 0) OR (junior_id = ? AND junior_confirmed = 0))`,
-      new Date().toISOString(), uid, uid)!.n;
+      new Date().toISOString(),
+      uid,
+      uid,
+    )!.n;
     if (req.user!.role === 'junior') {
-      const counts = Object.fromEntries(db.all<{ status: string; n: number }>(
-        'SELECT status, COUNT(*) AS n FROM mentorship_requests WHERE junior_id = ? GROUP BY status', uid).map((x) => [x.status, x.n]));
-      const feedbackDue = db.get(`SELECT COUNT(*) AS n FROM sessions s LEFT JOIN feedback f ON f.session_id = s.id
-                                  WHERE s.junior_id = ? AND s.status = 'completed' AND f.id IS NULL`, uid)!.n;
-      const applications = db.get(`SELECT COUNT(*) AS n FROM applications WHERE applicant_id = ? AND status <> 'withdrawn'`, uid)!.n;
+      const counts = Object.fromEntries(
+        db
+          .all<{ status: string; n: number }>(
+            'SELECT status, COUNT(*) AS n FROM mentorship_requests WHERE junior_id = ? GROUP BY status',
+            uid,
+          )
+          .map((x) => [x.status, x.n]),
+      );
+      const feedbackDue = db.get(
+        `SELECT COUNT(*) AS n FROM sessions s LEFT JOIN feedback f ON f.session_id = s.id
+                                  WHERE s.junior_id = ? AND s.status = 'completed' AND f.id IS NULL`,
+        uid,
+      )!.n;
+      const applications = db.get(
+        `SELECT COUNT(*) AS n FROM applications WHERE applicant_id = ? AND status <> 'withdrawn'`,
+        uid,
+      )!.n;
       const questions = db.get(`SELECT COUNT(*) AS n FROM questions WHERE asker_id = ?`, uid)!.n;
-      return res.json({ role: 'junior', requestCounts: counts, upcoming, toConfirm, feedbackDue, applications, questions });
+      return res.json({
+        role: 'junior',
+        requestCounts: counts,
+        upcoming,
+        toConfirm,
+        feedbackDue,
+        applications,
+        questions,
+      });
     }
     if (req.user!.role === 'senior') {
-      const pending = db.all(`SELECT r.id, r.title, r.is_anonymous, r.match_score, r.created_at, j.name AS junior_name, c.name AS category
+      const pending = db
+        .all(
+          `SELECT r.id, r.title, r.is_anonymous, r.match_score, r.created_at, j.name AS junior_name, c.name AS category
                               FROM mentorship_requests r JOIN users j ON j.id = r.junior_id JOIN categories c ON c.id = r.category_id
-                              WHERE r.mentor_id = ? AND r.status = 'pending' ORDER BY r.id DESC LIMIT 5`, uid)
+                              WHERE r.mentor_id = ? AND r.status = 'pending' ORDER BY r.id DESC LIMIT 5`,
+          uid,
+        )
         .map((p) => ({ ...p, junior_name: p.is_anonymous ? 'Anonymous junior' : p.junior_name }));
-      const openQuestions = db.get(`SELECT COUNT(*) AS n FROM questions WHERE status = 'open'
-                                    AND category_id IN (SELECT category_id FROM mentor_categories WHERE user_id = ?)`, uid)!.n;
-      const pendingApplications = db.get(`SELECT COUNT(*) AS n FROM applications a JOIN opportunities o ON o.id = a.opportunity_id
-                                          WHERE o.owner_id = ? AND a.status = 'pending'`, uid)!.n;
-      return res.json({ role: 'senior', pending, upcoming, toConfirm, openQuestions, pendingApplications, ...mentorSummary(db, uid) });
+      const openQuestions = db.get(
+        `SELECT COUNT(*) AS n FROM questions WHERE status = 'open'
+                                    AND category_id IN (SELECT category_id FROM mentor_categories WHERE user_id = ?)`,
+        uid,
+      )!.n;
+      const pendingApplications = db.get(
+        `SELECT COUNT(*) AS n FROM applications a JOIN opportunities o ON o.id = a.opportunity_id
+                                          WHERE o.owner_id = ? AND a.status = 'pending'`,
+        uid,
+      )!.n;
+      return res.json({
+        role: 'senior',
+        pending,
+        upcoming,
+        toConfirm,
+        openQuestions,
+        pendingApplications,
+        ...mentorSummary(db, uid),
+      });
     }
     res.json({ role: 'admin', upcoming: [], toConfirm: 0 });
   });
@@ -139,9 +202,13 @@ export function adminRoutes() {
         opportunities: count(`SELECT COUNT(*) AS n FROM opportunities WHERE status = 'open'`),
         avgRating: db.get('SELECT ROUND(AVG(overall), 2) AS n FROM feedback')!.n,
       },
-      usersByRole, requestsByStatus, demandSupply, avgResponseHours: responseTime,
+      usersByRole,
+      requestsByStatus,
+      demandSupply,
+      avgResponseHours: responseTime,
       acceptanceRate: (() => {
-        const decided = db.get(`SELECT SUM(status IN ('accepted','scheduled','completed')) AS ok, SUM(status = 'rejected') AS no
+        const decided =
+          db.get(`SELECT SUM(status IN ('accepted','scheduled','completed')) AS ok, SUM(status = 'rejected') AS no
                                 FROM mentorship_requests`)!;
         const total = (decided.ok ?? 0) + (decided.no ?? 0);
         return total ? Math.round((100 * decided.ok) / total) : null;
@@ -151,11 +218,13 @@ export function adminRoutes() {
 
   r.get('/monitor', (req, res) => {
     const db = req.db;
-    const unanswered = db.all(`SELECT r.id, r.title, r.created_at, m.id AS mentor_id, m.name AS mentor_name, c.name AS category,
+    const unanswered =
+      db.all(`SELECT r.id, r.title, r.created_at, m.id AS mentor_id, m.name AS mentor_name, c.name AS category,
                                       ROUND((julianday('now') - julianday(r.created_at)) * 24) AS hours_waiting
                                FROM mentorship_requests r JOIN users m ON m.id = r.mentor_id JOIN categories c ON c.id = r.category_id
                                WHERE r.status = 'pending' AND r.created_at < datetime('now', '-48 hours') ORDER BY r.created_at`);
-    const unansweredQuestions = db.all(`SELECT q.id, q.title, c.name AS category, q.created_at FROM questions q JOIN categories c ON c.id = q.category_id
+    const unansweredQuestions =
+      db.all(`SELECT q.id, q.title, c.name AS category, q.created_at FROM questions q JOIN categories c ON c.id = q.category_id
                                         WHERE q.status = 'open' AND q.created_at < datetime('now', '-48 hours') ORDER BY q.created_at`);
     // Inactive mentor = unavailable, no slots, or no login in 30 days
     const inactiveMentors = db.all(`SELECT u.id, u.name, u.branch, u.last_active_at, mp.available,
@@ -170,17 +239,22 @@ export function adminRoutes() {
   r.get('/users', (req, res) => {
     const q = `%${String(req.query.q ?? '').slice(0, 60)}%`;
     const role = String(req.query.role ?? '');
-    const rows = req.db.all(`SELECT u.id, u.name, u.email, u.role, u.branch, u.year, u.status, u.is_demo, u.created_at, mp.verified,
+    const rows = req.db.all(
+      `SELECT u.id, u.name, u.email, u.role, u.branch, u.year, u.status, u.is_demo, u.created_at, mp.verified,
                                     (SELECT COUNT(*) FROM mentor_experiences e WHERE e.user_id = u.id AND e.verified = 0) AS unverified_entries
                              FROM users u LEFT JOIN mentor_profiles mp ON mp.user_id = u.id
                              WHERE (u.name LIKE ? OR u.email LIKE ?) ${role ? 'AND u.role = ?' : ''} ORDER BY u.id LIMIT 200`,
-    ...(role ? [q, q, role] : [q, q]));
+      ...(role ? [q, q, role] : [q, q]),
+    );
     res.json({ users: rows });
   });
 
   r.post('/users/:id/status', (req, res) => {
     const id = idParam(req);
-    const { status, note } = validate(z.object({ status: z.enum(['active', 'suspended']), note: z.string().max(300).default('') }), req.body);
+    const { status, note } = validate(
+      z.object({ status: z.enum(['active', 'suspended']), note: z.string().max(300).default('') }),
+      req.body,
+    );
     const u = req.db.get('SELECT role, status FROM users WHERE id = ?', id);
     if (!u) throw notFound('User not found');
     if (u.role === 'admin') throw badRequest('Administrator accounts cannot be suspended here');
@@ -191,14 +265,23 @@ export function adminRoutes() {
   });
 
   r.get('/mentors/:id/experiences', (req, res) => {
-    res.json({ experiences: req.db.all('SELECT id, type, title, description, verified FROM mentor_experiences WHERE user_id = ? ORDER BY id', idParam(req)) });
+    res.json({
+      experiences: req.db.all(
+        'SELECT id, type, title, description, verified FROM mentor_experiences WHERE user_id = ? ORDER BY id',
+        idParam(req),
+      ),
+    });
   });
 
   r.post('/mentors/:id/verify', (req, res) => {
     const id = idParam(req);
     const { verified } = validate(z.object({ verified: z.boolean() }), req.body);
-    const { changes } = req.db.run(`UPDATE mentor_profiles SET verified = ?, verified_at = CASE WHEN ? THEN strftime('%Y-%m-%dT%H:%M:%fZ','now') END WHERE user_id = ?`,
-      verified ? 1 : 0, verified ? 1 : 0, id);
+    const { changes } = req.db.run(
+      `UPDATE mentor_profiles SET verified = ?, verified_at = CASE WHEN ? THEN strftime('%Y-%m-%dT%H:%M:%fZ','now') END WHERE user_id = ?`,
+      verified ? 1 : 0,
+      verified ? 1 : 0,
+      id,
+    );
     if (!changes) throw notFound('Mentor profile not found');
     logAdmin(req.db, req.user!.id, verified ? 'mentor_verified' : 'mentor_unverified', 'user', id);
     if (verified) notify(req.db, id, 'Your mentor profile was verified by the campus administrator', '/achievements');
@@ -217,13 +300,17 @@ export function adminRoutes() {
   });
 
   r.get('/reports', (req, res) => {
-    const rows = req.db.all(`SELECT r.id, r.target_type, r.target_id, r.reason, r.status, r.created_at, u.name AS reporter
+    const rows = req.db
+      .all(`SELECT r.id, r.target_type, r.target_id, r.reason, r.status, r.created_at, u.name AS reporter
                              FROM reports r JOIN users u ON u.id = r.reporter_id ORDER BY r.status = 'open' DESC, r.id DESC LIMIT 200`);
     const preview = (type: string, id: number): string => {
       const q: Record<string, string> = {
-        question: 'SELECT title AS t FROM questions WHERE id = ?', answer: 'SELECT body AS t FROM answers WHERE id = ?',
-        opportunity: 'SELECT title AS t FROM opportunities WHERE id = ?', user: 'SELECT name AS t FROM users WHERE id = ?',
-        feedback: 'SELECT comment AS t FROM feedback WHERE id = ?', knowledge: 'SELECT title AS t FROM knowledge_entries WHERE id = ?',
+        question: 'SELECT title AS t FROM questions WHERE id = ?',
+        answer: 'SELECT body AS t FROM answers WHERE id = ?',
+        opportunity: 'SELECT title AS t FROM opportunities WHERE id = ?',
+        user: 'SELECT name AS t FROM users WHERE id = ?',
+        feedback: 'SELECT comment AS t FROM feedback WHERE id = ?',
+        knowledge: 'SELECT title AS t FROM knowledge_entries WHERE id = ?',
       };
       return String(req.db.get(q[type], id)?.t ?? '(deleted)').slice(0, 160);
     };
@@ -232,9 +319,14 @@ export function adminRoutes() {
 
   r.post('/reports/:id', (req, res) => {
     const id = idParam(req);
-    const { action, hideContent, note } = validate(z.object({
-      action: z.enum(['resolve', 'dismiss']), hideContent: z.boolean().default(false), note: z.string().max(300).default(''),
-    }), req.body);
+    const { action, hideContent, note } = validate(
+      z.object({
+        action: z.enum(['resolve', 'dismiss']),
+        hideContent: z.boolean().default(false),
+        note: z.string().max(300).default(''),
+      }),
+      req.body,
+    );
     const rep = req.db.get('SELECT * FROM reports WHERE id = ?', id);
     if (!rep) throw notFound('Report not found');
     if (rep.status !== 'open') throw conflict('Report already handled');
@@ -242,13 +334,23 @@ export function adminRoutes() {
       req.db.run('UPDATE reports SET status = ? WHERE id = ?', action === 'resolve' ? 'resolved' : 'dismissed', id);
       if (action === 'resolve' && hideContent) {
         const hide: Record<string, string> = {
-          question: `UPDATE questions SET status = 'hidden' WHERE id = ?`, answer: 'UPDATE answers SET hidden = 1 WHERE id = ?',
-          opportunity: `UPDATE opportunities SET status = 'hidden' WHERE id = ?`, user: `UPDATE users SET status = 'suspended' WHERE id = ? AND role <> 'admin'`,
-          feedback: `UPDATE feedback SET comment = '[removed by moderator]' WHERE id = ?`, knowledge: `UPDATE knowledge_entries SET status = 'hidden' WHERE id = ?`,
+          question: `UPDATE questions SET status = 'hidden' WHERE id = ?`,
+          answer: 'UPDATE answers SET hidden = 1 WHERE id = ?',
+          opportunity: `UPDATE opportunities SET status = 'hidden' WHERE id = ?`,
+          user: `UPDATE users SET status = 'suspended' WHERE id = ? AND role <> 'admin'`,
+          feedback: `UPDATE feedback SET comment = '[removed by moderator]' WHERE id = ?`,
+          knowledge: `UPDATE knowledge_entries SET status = 'hidden' WHERE id = ?`,
         };
         req.db.run(hide[rep.target_type], rep.target_id);
       }
-      logAdmin(req.db, req.user!.id, `report_${action}${hideContent ? '_hidden' : ''}`, rep.target_type, rep.target_id, note);
+      logAdmin(
+        req.db,
+        req.user!.id,
+        `report_${action}${hideContent ? '_hidden' : ''}`,
+        rep.target_type,
+        rep.target_id,
+        note,
+      );
     });
     res.json({ ok: true });
   });
@@ -259,24 +361,40 @@ export function adminRoutes() {
    */
   r.post('/questions/:id/reveal', (req, res) => {
     const id = idParam(req);
-    const { reason } = validate(z.object({ reason: z.string().trim().min(10, 'a safety reason is required').max(300) }), req.body);
-    if (!req.db.get(`SELECT 1 FROM reports WHERE target_type = 'question' AND target_id = ? AND status <> 'dismissed'`, id)) {
+    const { reason } = validate(
+      z.object({ reason: z.string().trim().min(10, 'a safety reason is required').max(300) }),
+      req.body,
+    );
+    if (
+      !req.db.get(
+        `SELECT 1 FROM reports WHERE target_type = 'question' AND target_id = ? AND status <> 'dismissed'`,
+        id,
+      )
+    ) {
       throw badRequest('Identity can only be revealed for reported questions');
     }
-    const q = req.db.get('SELECT u.id, u.name, u.email FROM questions q JOIN users u ON u.id = q.asker_id WHERE q.id = ?', id);
+    const q = req.db.get(
+      'SELECT u.id, u.name, u.email FROM questions q JOIN users u ON u.id = q.asker_id WHERE q.id = ?',
+      id,
+    );
     if (!q) throw notFound('Question not found');
     logAdmin(req.db, req.user!.id, 'anonymous_identity_revealed', 'question', id, reason);
     res.json({ asker: q });
   });
 
   r.get('/categories', (req, res) => {
-    res.json({ categories: req.db.all(`SELECT c.id, c.slug, c.name, c.active,
-      (SELECT COUNT(*) FROM mentor_categories mc WHERE mc.category_id = c.id) AS mentors FROM categories c ORDER BY c.id`) });
+    res.json({
+      categories: req.db.all(`SELECT c.id, c.slug, c.name, c.active,
+      (SELECT COUNT(*) FROM mentor_categories mc WHERE mc.category_id = c.id) AS mentors FROM categories c ORDER BY c.id`),
+    });
   });
 
   r.post('/categories', (req, res) => {
     const { name } = validate(z.object({ name: z.string().trim().min(3).max(50) }), req.body);
-    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const slug = name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
     if (!slug) throw badRequest('Invalid category name');
     if (req.db.get('SELECT 1 FROM categories WHERE slug = ?', slug)) throw conflict('Category already exists');
     const { id } = req.db.run('INSERT INTO categories (slug, name) VALUES (?, ?)', slug, name);
@@ -293,9 +411,12 @@ export function adminRoutes() {
   });
 
   r.get('/actions', (req, res) => {
-    res.json({ actions: req.db.all(`SELECT a.*, u.name AS admin_name FROM admin_actions a JOIN users u ON u.id = a.admin_id ORDER BY a.id DESC LIMIT 100`) });
+    res.json({
+      actions: req.db.all(
+        `SELECT a.*, u.name AS admin_name FROM admin_actions a JOIN users u ON u.id = a.admin_id ORDER BY a.id DESC LIMIT 100`,
+      ),
+    });
   });
 
   return r;
 }
-

@@ -1,6 +1,13 @@
 import {
-  BRANCH_ALIASES, CATEGORIES, CLUSTER_CATEGORY, COMM_METHODS, GOAL_PATHS, SKILL_ALIASES, SKILL_CLUSTERS,
-  type Branch, type CommMethod,
+  BRANCH_ALIASES,
+  CATEGORIES,
+  CLUSTER_CATEGORY,
+  COMM_METHODS,
+  GOAL_PATHS,
+  SKILL_ALIASES,
+  SKILL_CLUSTERS,
+  type Branch,
+  type CommMethod,
 } from './knowledge.ts';
 
 export interface ParsedRequirement {
@@ -67,7 +74,12 @@ export function parseRequirement(input: string): ParsedRequirement {
   // Infer categories from the skill clusters mentioned
   for (const [cluster, members] of Object.entries(SKILL_CLUSTERS)) {
     const cat = CLUSTER_CATEGORY[cluster];
-    if (cat && skills.filter((s) => members.includes(s)).length >= 1 && cluster !== 'data' && cluster !== 'programming') {
+    if (
+      cat &&
+      skills.filter((s) => members.includes(s)).length >= 1 &&
+      cluster !== 'data' &&
+      cluster !== 'programming'
+    ) {
       categories.add(cat);
     }
   }
@@ -75,7 +87,10 @@ export function parseRequirement(input: string): ParsedRequirement {
 
   let branch: Branch | null = null;
   for (const [b, aliases] of Object.entries(BRANCH_ALIASES) as [Branch, string[]][]) {
-    if (aliases.some((a) => containsTerm(text, a))) { branch = b; break; }
+    if (aliases.some((a) => containsTerm(text, a))) {
+      branch = b;
+      break;
+    }
   }
 
   const year = YEAR_PATTERNS.find(([re]) => re.test(text))?.[1] ?? null;

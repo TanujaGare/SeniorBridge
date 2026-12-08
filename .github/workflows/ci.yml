@@ -21,6 +21,10 @@ jobs:
       - name: Dependency audit (fails on high severity)
         run: npm run audit
       - run: npm run typecheck
+      - name: Lint (ESLint, zero warnings)
+        run: npm run lint -- --max-warnings=0
+      - name: Formatting (Prettier)
+        run: npm run format:check
       - name: Tests with coverage
         run: npm run test:coverage
       - run: npm run build

@@ -10,11 +10,29 @@ import { searchKnowledge, type KnowledgeEntry } from '../services/memory.ts';
 process.env.DISABLE_RATE_LIMIT = 'true';
 
 const entry = (over: Partial<KnowledgeEntry>): KnowledgeEntry => ({
-  id: 1, type: 'interview-tips', title: 'Untitled', body: '', organization: '', batchYear: 2025, url: '', category: null,
-  verified: false, helpful: 0, author: { id: 1, name: 'A', role: 'senior' }, skills: [], createdAt: '2026-01-01', ...over,
+  id: 1,
+  type: 'interview-tips',
+  title: 'Untitled',
+  body: '',
+  organization: '',
+  batchYear: 2025,
+  url: '',
+  category: null,
+  verified: false,
+  helpful: 0,
+  author: { id: 1, name: 'A', role: 'senior' },
+  skills: [],
+  createdAt: '2026-01-01',
+  ...over,
 });
-const node = (id: string, type: GNode['type'], verified: boolean | null = null): GNode =>
-  ({ id, type, label: id.split(':')[1], sub: type, verified, link: null });
+const node = (id: string, type: GNode['type'], verified: boolean | null = null): GNode => ({
+  id,
+  type,
+  label: id.split(':')[1],
+  sub: type,
+  verified,
+  link: null,
+});
 
 describe('read-model cache (DB.memo)', () => {
   test('reuses a computed value until a write changes rows, then recomputes', () => {
@@ -40,16 +58,26 @@ describe('Campus Memory search ranking', () => {
 
   test('skill and title matches outrank body-only matches, and every hit is explained', () => {
     const out = searchKnowledge(entries, 'sql');
-    assert.deepEqual(out.map((e) => e.id), [1, 2]);
+    assert.deepEqual(
+      out.map((e) => e.id),
+      [1, 2],
+    );
     assert.ok(out[0].reasons.some((r) => r.includes('Covers sql')));
     assert.ok(out[1].reasons.some((r) => r.startsWith('Discusses')));
     assert.ok(out.every((e) => e.reasons.length > 0));
   });
 
   test('verification and helpful votes break ties but cannot make irrelevant entries match', () => {
-    const verified = [entry({ id: 1, title: 'Excel tips' }), entry({ id: 2, title: 'Excel tips', verified: true, helpful: 50 }), entry({ id: 3, verified: true })];
+    const verified = [
+      entry({ id: 1, title: 'Excel tips' }),
+      entry({ id: 2, title: 'Excel tips', verified: true, helpful: 50 }),
+      entry({ id: 3, verified: true }),
+    ];
     const out = searchKnowledge(verified, 'excel');
-    assert.deepEqual(out.map((e) => e.id), [2, 1]);
+    assert.deepEqual(
+      out.map((e) => e.id),
+      [2, 1],
+    );
     assert.ok(out[0].reasons.includes('Verified by campus admin'));
     assert.ok(out[0].relevance - out[1].relevance <= 2 + 5 * 0.5, 'helpful bonus is capped');
   });
@@ -61,8 +89,14 @@ describe('Campus Memory search ranking', () => {
 
 describe('knowledge graph engine', () => {
   const g = new CampusGraph();
-  for (const n of [node('person:1', 'person', true), node('person:2', 'person', false), node('skill:sql', 'skill'),
-    node('experience:9', 'experience', true), node('knowledge:4', 'knowledge', false)]) g.addNode(n);
+  for (const n of [
+    node('person:1', 'person', true),
+    node('person:2', 'person', false),
+    node('skill:sql', 'skill'),
+    node('experience:9', 'experience', true),
+    node('knowledge:4', 'knowledge', false),
+  ])
+    g.addNode(n);
   g.addEdge('person:1', 'skill:sql', 'knows');
   g.addEdge('person:2', 'experience:9', 'built');
   g.addEdge('experience:9', 'skill:sql', 'uses');
@@ -102,7 +136,9 @@ describe('HTTP hardening', () => {
     const addr = server.address();
     base = `http://127.0.0.1:${typeof addr === 'object' && addr ? addr.port : 0}`;
   });
-  after(() => { server.close(); });
+  after(() => {
+    server.close();
+  });
 
   test('security headers are set and the framework is not disclosed', async () => {
     const res = await fetch(`${base}/api/health`);
@@ -112,14 +148,19 @@ describe('HTTP hardening', () => {
   });
 
   test('session cookie is httpOnly and SameSite', async () => {
-    const res = await fetch(`${base}/api/auth/demo`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: 'junior' }) });
+    const res = await fetch(`${base}/api/auth/demo`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'junior' }),
+    });
     const cookie = res.headers.get('set-cookie') ?? '';
     assert.match(cookie, /HttpOnly/i);
     assert.match(cookie, /SameSite=Lax/i);
   });
 
   test('malformed and oversized bodies are rejected without leaking internals', async () => {
-    const post = (body: string) => fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+    const post = (body: string) =>
+      fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
     const bad = await post('{"email":');
     assert.equal(bad.status, 400);
     assert.deepEqual(await bad.json(), { error: 'Malformed JSON body' });
@@ -128,8 +169,11 @@ describe('HTTP hardening', () => {
   });
 
   test('SQL metacharacters in login input are treated as data', async () => {
-    const res = await fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: "' OR 1=1 --@x.edu", password: "' OR '1'='1" }) });
+    const res = await fetch(`${base}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: "' OR 1=1 --@x.edu", password: "' OR '1'='1" }),
+    });
     assert.ok(res.status === 400 || res.status === 401);
   });
 });

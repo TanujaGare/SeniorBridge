@@ -15,5 +15,7 @@ export function addDays(date: string, n: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-export const isValidDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(new Date(`${s}T00:00:00Z`).getTime())
-  && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s;
+export const isValidDate = (s: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(s) &&
+  !Number.isNaN(new Date(`${s}T00:00:00Z`).getTime()) &&
+  new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s;

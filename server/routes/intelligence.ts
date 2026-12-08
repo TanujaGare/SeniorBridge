@@ -5,7 +5,17 @@ import { normalizeSkills } from '../services/parser.ts';
 import { buildGraph } from '../services/graph.ts';
 import { KNOWLEDGE_TYPES, loadKnowledge, searchKnowledge } from '../services/memory.ts';
 import { goalFocus, navigate, rankOpportunitiesFor } from '../services/navigator.ts';
-import { badRequest, categorySlug, forbidden, idParam, notFound, rateLimit, requireAuth, requireRole, validate } from '../http.ts';
+import {
+  badRequest,
+  categorySlug,
+  forbidden,
+  idParam,
+  notFound,
+  rateLimit,
+  requireAuth,
+  requireRole,
+  validate,
+} from '../http.ts';
 import { categoryId, logAdmin, notify, setUserSkills, studentContext, tagEntitySkills } from '../repo.ts';
 import { containsAbuse } from './community.ts';
 
@@ -35,14 +45,23 @@ export function intelligenceRoutes() {
 
   // ---- Knowledge graph
   r.get('/graph/search', (req, res) => {
-    const q = String(req.query.q ?? '').toLowerCase().trim().slice(0, 60);
+    const q = String(req.query.q ?? '')
+      .toLowerCase()
+      .trim()
+      .slice(0, 60);
     const g = buildGraph(req.db, req.user!.id);
     const nodes = [...g.nodes.values()]
       .filter((n) => !q || n.label.toLowerCase().includes(q))
       .map((n) => ({ ...n, connections: g.degree(n.id) }))
-      .sort((a, b) => Number(b.label.toLowerCase() === q) - Number(a.label.toLowerCase() === q) || b.connections - a.connections)
+      .sort(
+        (a, b) =>
+          Number(b.label.toLowerCase() === q) - Number(a.label.toLowerCase() === q) || b.connections - a.connections,
+      )
       .slice(0, 30);
-    const counts = [...g.nodes.values()].reduce<Record<string, number>>((acc, n) => ({ ...acc, [n.type]: (acc[n.type] ?? 0) + 1 }), {});
+    const counts = [...g.nodes.values()].reduce<Record<string, number>>(
+      (acc, n) => ({ ...acc, [n.type]: (acc[n.type] ?? 0) + 1 }),
+      {},
+    );
     const edgeCount = [...g.adj.values()].reduce((s, a) => s + a.length, 0) / 2;
     res.json({ nodes, counts, edgeCount });
   });
@@ -57,10 +76,14 @@ export function intelligenceRoutes() {
 
   // ---- Navigator (cross-engine)
   r.post('/navigator', (req, res) => {
-    const b = validate(z.object({ goal: z.string().trim().min(2, 'enter a goal').max(200), save: z.boolean().default(true) }), req.body);
+    const b = validate(
+      z.object({ goal: z.string().trim().min(2, 'enter a goal').max(200), save: z.boolean().default(true) }),
+      req.body,
+    );
     const result = navigate(req.db, req.user!.id, b.goal);
     if (!result) return res.json({ result: null, goals: GOAL_PATHS.map((g) => ({ id: g.id, label: g.label })) });
-    if (b.save && req.user!.role === 'junior') req.db.run('UPDATE users SET goal = ? WHERE id = ?', result.goal.label, req.user!.id);
+    if (b.save && req.user!.role === 'junior')
+      req.db.run('UPDATE users SET goal = ? WHERE id = ?', result.goal.label, req.user!.id);
     res.json({ result });
   });
 
@@ -75,7 +98,10 @@ export function intelligenceRoutes() {
   r.get('/opportunities/recommended', (req, res) => {
     const ctx = studentContext(req.db, req.user!.id);
     const { goal, focus } = goalFocus(ctx);
-    res.json({ goal: goal?.label ?? null, opportunities: rankOpportunitiesFor(req.db, ctx, focus, req.user!.id).slice(0, 5) });
+    res.json({
+      goal: goal?.label ?? null,
+      opportunities: rankOpportunitiesFor(req.db, ctx, focus, req.user!.id).slice(0, 5),
+    });
   });
 
   // ---- Campus Knowledge Memory
@@ -97,30 +123,50 @@ export function intelligenceRoutes() {
     if (!entry) throw notFound('Entry not found');
     // Related through the graph: other entries / experiences sharing skills
     const g = buildGraph(req.db, req.user!.id);
-    const related = (g.explore(`knowledge:${id}`, 2, 5)?.related ?? []).filter((n) => n.type !== 'skill' && n.depth === 2).slice(0, 6);
+    const related = (g.explore(`knowledge:${id}`, 2, 5)?.related ?? [])
+      .filter((n) => n.type !== 'skill' && n.depth === 2)
+      .slice(0, 6);
     res.json({ entry, related });
   });
 
-  r.post('/knowledge', requireRole('senior', 'admin'), rateLimit({ windowMs: 60 * 60_000, max: 10, key: (rq) => `k:${rq.user?.id}` }), (req, res) => {
-    const b = validate(knowledgeSchema, req.body);
-    if (containsAbuse(`${b.title} ${b.body}`)) throw badRequest('Please keep the language respectful');
-    const db = req.db;
-    const id = db.tx(() => {
-      const { id } = db.run(`INSERT INTO knowledge_entries (author_id, type, title, body, organization, batch_year, url, category_id)
-                             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, req.user!.id, b.type, b.title, b.body, b.organization, b.batchYear, b.url,
-        b.category ? categoryId(db, b.category) : null);
-      tagEntitySkills(db, 'knowledge', id, b.skills, `${b.title} ${b.body}`);
-      return id;
-    });
-    res.status(201).json({ id });
-  });
+  r.post(
+    '/knowledge',
+    requireRole('senior', 'admin'),
+    rateLimit({ windowMs: 60 * 60_000, max: 10, key: (rq) => `k:${rq.user?.id}` }),
+    (req, res) => {
+      const b = validate(knowledgeSchema, req.body);
+      if (containsAbuse(`${b.title} ${b.body}`)) throw badRequest('Please keep the language respectful');
+      const db = req.db;
+      const id = db.tx(() => {
+        const { id } = db.run(
+          `INSERT INTO knowledge_entries (author_id, type, title, body, organization, batch_year, url, category_id)
+                             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          req.user!.id,
+          b.type,
+          b.title,
+          b.body,
+          b.organization,
+          b.batchYear,
+          b.url,
+          b.category ? categoryId(db, b.category) : null,
+        );
+        tagEntitySkills(db, 'knowledge', id, b.skills, `${b.title} ${b.body}`);
+        return id;
+      });
+      res.status(201).json({ id });
+    },
+  );
 
   r.post('/knowledge/:id/helpful', (req, res) => {
     const id = idParam(req);
     const e = req.db.get('SELECT author_id FROM knowledge_entries WHERE id = ? AND status = ?', id, 'published');
     if (!e) throw notFound('Entry not found');
     if (e.author_id === req.user!.id) throw forbidden('You cannot upvote your own entry');
-    const { changes } = req.db.run('DELETE FROM knowledge_helpful WHERE user_id = ? AND entry_id = ?', req.user!.id, id);
+    const { changes } = req.db.run(
+      'DELETE FROM knowledge_helpful WHERE user_id = ? AND entry_id = ?',
+      req.user!.id,
+      id,
+    );
     if (!changes) req.db.run('INSERT INTO knowledge_helpful (user_id, entry_id) VALUES (?, ?)', req.user!.id, id);
     res.json({ helpful: !changes });
   });
@@ -128,25 +174,39 @@ export function intelligenceRoutes() {
   // ---- Admin verification queue
   r.get('/admin/verification', requireRole('admin'), (req, res) => {
     res.json({
-      knowledge: req.db.all(`SELECT k.id, k.title, k.type, k.verified, k.organization, u.name AS author FROM knowledge_entries k JOIN users u ON u.id = k.author_id
+      knowledge: req.db
+        .all(`SELECT k.id, k.title, k.type, k.verified, k.organization, u.name AS author FROM knowledge_entries k JOIN users u ON u.id = k.author_id
                              WHERE k.status = 'published' ORDER BY k.verified, k.id DESC`),
-      opportunities: req.db.all(`SELECT o.id, o.title, o.type, o.verified, u.name AS owner FROM opportunities o JOIN users u ON u.id = o.owner_id
+      opportunities: req.db
+        .all(`SELECT o.id, o.title, o.type, o.verified, u.name AS owner FROM opportunities o JOIN users u ON u.id = o.owner_id
                                  WHERE o.status <> 'hidden' ORDER BY o.verified, o.id DESC`),
     });
   });
 
   r.post('/admin/verify', requireRole('admin'), (req, res) => {
-    const b = validate(z.object({ kind: z.enum(['knowledge', 'opportunity']), id: z.coerce.number().int().positive(), verified: z.boolean() }), req.body);
+    const b = validate(
+      z.object({
+        kind: z.enum(['knowledge', 'opportunity']),
+        id: z.coerce.number().int().positive(),
+        verified: z.boolean(),
+      }),
+      req.body,
+    );
     const table = b.kind === 'knowledge' ? 'knowledge_entries' : 'opportunities';
     const owner = b.kind === 'knowledge' ? 'author_id' : 'owner_id';
     const row = req.db.get(`SELECT ${owner} AS uid, title FROM ${table} WHERE id = ?`, b.id);
     if (!row) throw notFound('Item not found');
     req.db.run(`UPDATE ${table} SET verified = ? WHERE id = ?`, b.verified ? 1 : 0, b.id);
     logAdmin(req.db, req.user!.id, `${b.kind}_${b.verified ? 'verified' : 'unverified'}`, b.kind, b.id);
-    if (b.verified) notify(req.db, row.uid, `"${row.title}" was verified by the campus administrator`, b.kind === 'knowledge' ? `/memory?entry=${b.id}` : '/opportunities');
+    if (b.verified)
+      notify(
+        req.db,
+        row.uid,
+        `"${row.title}" was verified by the campus administrator`,
+        b.kind === 'knowledge' ? `/memory?entry=${b.id}` : '/opportunities',
+      );
     res.json({ ok: true });
   });
 
   return r;
 }
-

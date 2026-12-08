@@ -4,12 +4,12 @@
 
 SeniorBridge turns a campus's scattered experience into a connected intelligence network. A **Campus Knowledge Graph** links students, skills, projects, internships, hackathons, preserved knowledge and opportunities through real database relationships. Three engines work on top of it: a **Goal-to-Achievement Navigator**, **Opportunity Intelligence** and **Campus Knowledge Memory**. They are connected, so one career goal produces skill gaps, a roadmap, campus knowledge, relevant seniors and matching opportunities. **Every recommendation explains why it was made.** Mentorship (matching, requests, sessions and recognition) is the human layer on top.
 
-| | |
-|---|---|
-| **Chosen vertical** | **Campus** |
-| **Live application** | **https://seniorbridge.vercel.app** |
-| **GitHub repository** | https://github.com/TanujaGare/SeniorBridge |
-| **Demo access** | One-click **Junior / Senior / Admin** demo buttons on the landing and login pages (sample data) |
+|                       |                                                                                                 |
+| --------------------- | ----------------------------------------------------------------------------------------------- |
+| **Chosen vertical**   | **Campus**                                                                                      |
+| **Live application**  | **https://seniorbridge.vercel.app**                                                             |
+| **GitHub repository** | https://github.com/TanujaGare/SeniorBridge                                                      |
+| **Demo access**       | One-click **Junior / Senior / Admin** demo buttons on the landing and login pages (sample data) |
 
 ---
 
@@ -26,15 +26,15 @@ Today this happens through scattered WhatsApp groups, personal contacts and club
 
 Worse, **campus knowledge disappears every year**. Interview questions, internship experiences, hackathon learnings and project know-how leave with each graduating batch. Students also have no way to see which skills they are missing for a goal, or which campus opportunities fit them and why.
 
-**Core problem:** there is no organised, intelligent campus system that helps students *discover knowledge*, *build the right skills* and *find opportunities* based on real campus experience.
+**Core problem:** there is no organised, intelligent campus system that helps students _discover knowledge_, _build the right skills_ and _find opportunities_ based on real campus experience.
 
 ## 2. Target audience and personas
 
-| Persona | Need |
-|---|---|
-| **Riya**, 2nd-year CSE junior | Knows basic Python and wants ML guidance, a first hackathon team and internship advice. Hesitant to message seniors directly. |
-| **Aditya**, final-year CSE senior | Has ML projects and an internship. Wants to help, but on structured terms, and wants recognition for it. |
-| **Campus admin / T&P cell** | Wants a safe platform: verified mentors, moderation, and analytics on where mentors are needed. |
+| Persona                           | Need                                                                                                                          |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| **Riya**, 2nd-year CSE junior     | Knows basic Python and wants ML guidance, a first hackathon team and internship advice. Hesitant to message seniors directly. |
+| **Aditya**, final-year CSE senior | Has ML projects and an internship. Wants to help, but on structured terms, and wants recognition for it.                      |
+| **Campus admin / T&P cell**       | Wants a safe platform: verified mentors, moderation, and analytics on where mentors are needed.                               |
 
 ## 3. Proposed solution
 
@@ -42,28 +42,29 @@ A two-sided platform with three roles (**Junior, Senior, Admin**):
 
 - **Everyone** explores the **Campus Knowledge Graph** and searches **Campus Knowledge Memory**.
 - **Juniors** set a career goal in the **Goal-to-Achievement Navigator** (gaps → roadmap → resources → seniors → projects → opportunities), get **Opportunity Intelligence** with reasons and missing requirements, describe needs in plain language, get ranked and explained mentor recommendations, send requests (optionally anonymously), book real time slots, ask anonymous questions, find skill gaps and apply to opportunities.
-- **Seniors and alumni** preserve knowledge in Campus Memory, build a portfolio, receive *relevant* requests, schedule sessions, answer routed questions, post opportunities, and earn credits, levels and badges from **confirmed** sessions.
+- **Seniors and alumni** preserve knowledge in Campus Memory, build a portfolio, receive _relevant_ requests, schedule sessions, answer routed questions, post opportunities, and earn credits, levels and badges from **confirmed** sessions.
 - **Admins** verify Campus Memory entries, opportunities and mentor portfolios, moderate reports, monitor unanswered requests and inactive mentors, manage categories, and see demand-vs-supply analytics.
 
 ### 3.1 How each part of the problem is solved
 
-| Problem (section 1) | What SeniorBridge does | Where | Verified by |
-|---|---|---|---|
-| Juniors don't know which senior has relevant experience | NL request parsing plus a weighted, explained match score; graph search on real projects and internships | `services/parser.ts`, `services/matching.ts`, `services/graph.ts` | engines, api, services tests |
-| Claimed vs **actual** experience | Admin verification of portfolio entries, Memory and opportunities. Verified evidence outweighs self-reported evidence in ranking | `routes/platform.ts`, `routes/intelligence.ts` | intelligence and services tests |
-| Hesitation to approach seniors | Anonymous requests and questions, with structured request states | `routes/requests.ts`, `routes/community.ts` | api tests |
-| Senior availability | Weekly slots, 14-day openings, double-booking prevention (app check plus unique index) | `routes/requests.ts`, `services/time.ts` | api tests (409 on double booking) |
-| Seniors get nothing back | Credits only from **two-party confirmed** sessions, levels, badges, leaderboards | `services/rewards.ts` | engines and api tests |
-| Knowledge disappears every batch | **Campus Knowledge Memory**, searchable, explained and auto-linked into the graph | `services/memory.ts` | intelligence and services tests |
-| No view of missing skills for a goal | **Goal-to-Achievement Navigator**: gap → roadmap → resources → seniors → projects → opportunities | `services/navigator.ts`, `services/insights.ts` | intelligence tests (roadmap changes after learning a skill) |
-| No idea which opportunities fit and why | **Opportunity Intelligence**: fit score, reasons, missing requirements, verified badge | `services/navigator.ts`, `services/insights.ts` | intelligence tests |
-| Safety and moderation | Reports, abuse filter, audit-logged admin actions, suspension | `routes/platform.ts` | api tests |
+| Problem (section 1)                                     | What SeniorBridge does                                                                                                           | Where                                                             | Verified by                                                 |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------- |
+| Juniors don't know which senior has relevant experience | NL request parsing plus a weighted, explained match score; graph search on real projects and internships                         | `services/parser.ts`, `services/matching.ts`, `services/graph.ts` | engines, api, services tests                                |
+| Claimed vs **actual** experience                        | Admin verification of portfolio entries, Memory and opportunities. Verified evidence outweighs self-reported evidence in ranking | `routes/platform.ts`, `routes/intelligence.ts`                    | intelligence and services tests                             |
+| Hesitation to approach seniors                          | Anonymous requests and questions, with structured request states                                                                 | `routes/requests.ts`, `routes/community.ts`                       | api tests                                                   |
+| Senior availability                                     | Weekly slots, 14-day openings, double-booking prevention (app check plus unique index)                                           | `routes/requests.ts`, `services/time.ts`                          | api tests (409 on double booking)                           |
+| Seniors get nothing back                                | Credits only from **two-party confirmed** sessions, levels, badges, leaderboards                                                 | `services/rewards.ts`                                             | engines and api tests                                       |
+| Knowledge disappears every batch                        | **Campus Knowledge Memory**, searchable, explained and auto-linked into the graph                                                | `services/memory.ts`                                              | intelligence and services tests                             |
+| No view of missing skills for a goal                    | **Goal-to-Achievement Navigator**: gap → roadmap → resources → seniors → projects → opportunities                                | `services/navigator.ts`, `services/insights.ts`                   | intelligence tests (roadmap changes after learning a skill) |
+| No idea which opportunities fit and why                 | **Opportunity Intelligence**: fit score, reasons, missing requirements, verified badge                                           | `services/navigator.ts`, `services/insights.ts`                   | intelligence tests                                          |
+| Safety and moderation                                   | Reports, abuse filter, audit-logged admin actions, suspension                                                                    | `routes/platform.ts`                                              | api tests                                                   |
 
 ## 4. Campus intelligence engines (the core differentiator)
 
 All engines read live database records. Recommendations change as soon as a profile, a Campus Memory entry or an opportunity changes. Verified items (reviewed by a campus admin) are labelled **Verified**; everything else is labelled **Unverified** or **Self-reported**.
 
 ### 4.1 Campus Knowledge Graph (`server/services/graph.ts`, page `/graph`)
+
 Built on demand from relational tables, with nodes for **people** (seniors plus the viewer; juniors are never exposed), **skills**, **experiences**, **Campus Memory entries** and **opportunities**:
 
 ```
@@ -72,25 +73,31 @@ person ─built / interned at / competed in→ experience ─uses→ skill
 person ─wrote→ knowledge ─covers→ skill
 person ─posted→ opportunity ─requires→ skill
 ```
+
 Skill edges for experiences, knowledge and opportunities live in one `entity_skills` table. They are created from explicit tags **plus skills detected in the text** each time an item is written, so new content joins the graph immediately. The explorer runs a 2-hop breadth-first search from any node and shows a radial view plus an accessible list. **Every related node shows the path that links it**, e.g. `Riya (you) → knows → python → used in → Placement analytics dashboard → built by → Aditya Patil`.
 
 ### 4.2 Goal-to-Achievement Navigator (`/navigator`)
-The student enters a goal (*"data analyst internship"*). The goal is mapped to one of 11 transparent goal paths and saved to the profile. Then:
+
+The student enters a goal (_"data analyst internship"_). The goal is mapped to one of 11 transparent goal paths and saved to the profile. Then:
+
 1. **Skill gap**: owned, related and missing requirements, plus a readiness %.
-2. **Personalised roadmap**: one step per gap, in the goal's order. Each step shows **why** it matters, the top **Campus Memory resources** covering that skill (verified first), and **seniors found through the graph** with evidence (*"project 'Placement analytics dashboard' uses pandas (verified)"*).
+2. **Personalised roadmap**: one step per gap, in the goal's order. Each step shows **why** it matters, the top **Campus Memory resources** covering that skill (verified first), and **seniors found through the graph** with evidence (_"project 'Placement analytics dashboard' uses pandas (verified)"_).
 3. **"I've learned this"**: adds the skill to the profile, and every engine recalculates immediately.
 4. **Recommended projects**: templates ranked by how many gap skills they practise and which of your skills they build on, plus **real senior projects** that used the goal's skills.
 5. **Seniors to connect with**: the mentor-matching engine run on the gap skills and the goal category.
 6. **Opportunities** (from Opportunity Intelligence) boosted when they practise a gap skill, and **knowledge from past batches**.
 
 ### 4.3 Opportunity Intelligence (`/opportunities`, dashboard, navigator)
-Internships, hackathons, workshops, hackathon teams, projects, open source, research and learning groups. Each is scored per student: skills 60% (exact skill 1, related 0.5, *interest only* 0.5), eligibility 20% (year/branch), deadline urgency 10%, openings left 10%. There is a +12 bonus per goal-gap skill the opportunity practises (capped at 100). In the Navigator and on the dashboard, eligible opportunities that practise the most gap skills are listed first. **Why it matches** and **missing requirements** (e.g. `Skill: excel`, `Eligibility: year 3+`) are listed for every opportunity. Postings reviewed by the admin/T&P cell show **Verified by campus**.
+
+Internships, hackathons, workshops, hackathon teams, projects, open source, research and learning groups. Each is scored per student: skills 60% (exact skill 1, related 0.5, _interest only_ 0.5), eligibility 20% (year/branch), deadline urgency 10%, openings left 10%. There is a +12 bonus per goal-gap skill the opportunity practises (capped at 100). In the Navigator and on the dashboard, eligible opportunities that practise the most gap skills are listed first. **Why it matches** and **missing requirements** (e.g. `Skill: excel`, `Eligibility: year 3+`) are listed for every opportunity. Postings reviewed by the admin/T&P cell show **Verified by campus**.
 
 ### 4.4 Campus Knowledge Memory (`/memory`)
+
 Seniors and alumni preserve internship experiences, interview tips, placement experiences, hackathon learnings, project docs and resources, with company/event, batch year, link and skills. Search uses transparent relevance (skill matches ×5, title ×3, organisation ×2, body ×1, verified +2, helpful votes) and shows **why each result matched**. Students mark entries helpful (no self-votes), entries can be reported, and admins verify them. Each entry also shows related items found through the knowledge graph. The demo includes knowledge from a **graduated 2025-batch alumna** who no longer mentors.
 
 ### 4.5 Cross-engine intelligence
-`server/routes/intelligence.ts → navigate()` composes all engines for one goal: skill gap → roadmap → Memory resources → graph-based senior evidence → mentor ranking → project recommendations → Opportunity Intelligence → related Memory. The junior dashboard also shows *"Opportunities picked for you"* using the saved goal.
+
+`server/routes/intelligence.ts → navigate()` composes all engines for one goal: skill gap → roadmap → Memory resources → graph-based senior evidence → mentor ranking → project recommendations → Opportunity Intelligence → related Memory. The junior dashboard also shows _"Opportunities picked for you"_ using the saved goal.
 
 ## 5. Core platform features (all implemented and working)
 
@@ -109,10 +116,11 @@ Seniors and alumni preserve internship experiences, interview tips, placement ex
 ## 6. Intelligent matching algorithm
 
 ### 5.1 Understanding the request (rule-based NLP, `server/services/parser.ts`)
+
 Free text is mapped with a curated knowledge base (`server/services/knowledge.ts`):
 
-- **Skills**: 40+ canonical skills with aliases (`ml` → *machine learning*, `reactjs` → *react*, `dbms` → *sql*). Matching is token-safe (`html` does not match `ml`, and `c++` is handled correctly).
-- **Guidance categories**: from keywords (*internship*, *hackathon*, *GATE*…) and inferred from skill clusters.
+- **Skills**: 40+ canonical skills with aliases (`ml` → _machine learning_, `reactjs` → _react_, `dbms` → _sql_). Matching is token-safe (`html` does not match `ml`, and `c++` is handled correctly).
+- **Guidance categories**: from keywords (_internship_, _hackathon_, _GATE_…) and inferred from skill clusters.
 - **Branch and year**: e.g. "second-year computer science" becomes year 2, CSE.
 - **Communication preference**: in-person, video call or chat.
 - **Career goal**: used by the skill-gap engine.
@@ -121,15 +129,15 @@ Structured filters on the form and the junior's saved profile (branch, year) fil
 
 ### 5.2 Scoring (`server/services/matching.ts`)
 
-| Criterion | Weight | How the 0–1 sub-score is computed |
-|---|---|---|
-| Skill relevance | 30% | exact skill = 1, related skill in the same cluster = 0.5, averaged over requested skills |
-| Guidance category | 20% | mentor guides in the category = 1, related category = 0.5 |
-| Project experience | 15% | 0.5 per *relevant* project (mentions a requested skill or topic) + 0.15 per other project, capped at 1 |
-| Internships and hackathons | 10% | internships weigh more for internship/placement requests, hackathons more for hackathon requests |
-| Branch relevance | 10% | same branch 1, related branch (e.g. CSE/IT/AI&DS) 0.6, other 0.2 |
-| Availability | 10% | weekly slots (4+ = full) × load factor (active mentees / max mentees) |
-| Communication | 5% | 1 if the mentor offers the preferred method |
+| Criterion                  | Weight | How the 0–1 sub-score is computed                                                                      |
+| -------------------------- | ------ | ------------------------------------------------------------------------------------------------------ |
+| Skill relevance            | 30%    | exact skill = 1, related skill in the same cluster = 0.5, averaged over requested skills               |
+| Guidance category          | 20%    | mentor guides in the category = 1, related category = 0.5                                              |
+| Project experience         | 15%    | 0.5 per _relevant_ project (mentions a requested skill or topic) + 0.15 per other project, capped at 1 |
+| Internships and hackathons | 10%    | internships weigh more for internship/placement requests, hackathons more for hackathon requests       |
+| Branch relevance           | 10%    | same branch 1, related branch (e.g. CSE/IT/AI&DS) 0.6, other 0.2                                       |
+| Availability               | 10%    | weekly slots (4+ = full) × load factor (active mentees / max mentees)                                  |
+| Communication              | 5%     | 1 if the mentor offers the preferred method                                                            |
 
 ```
 score = Σ (weight_i / Σ applicable weights) × 100 × subscore_i
@@ -143,7 +151,8 @@ score = Σ (weight_i / Σ applicable weights) × 100 × subscore_i
 - The score is **compatibility, not a guarantee of mentorship quality**, and the UI says so.
 
 ### 5.3 Other intelligent mechanisms
-- **Skill-gap identification** (`server/services/insights.ts`): 11 predefined goal paths, each requirement satisfiable by any one of several alternatives (e.g. *C++ / Java / Python*). Coverage = owned (1) + related-but-specialised (0.25) over the number of requirements. General foundations such as Python do **not** count as partial knowledge of specialised skills.
+
+- **Skill-gap identification** (`server/services/insights.ts`): 11 predefined goal paths, each requirement satisfiable by any one of several alternatives (e.g. _C++ / Java / Python_). Coverage = owned (1) + related-but-specialised (0.25) over the number of requirements. General foundations such as Python do **not** count as partial knowledge of specialised skills.
 - **Opportunity matching**: skills 60%, eligibility 20% (year/branch), deadline urgency 10%, openings left 10%. Ineligible opportunities are flagged and capped at 30.
 - **Applicant ranking** for opportunity owners by skill overlap.
 - **Demand-vs-supply analytics** for admins (requests + questions per category against available mentors), highlighting mentor shortages.
@@ -175,9 +184,10 @@ SQLite database file (auto-created and seeded on first start)
 
 ### Code quality
 
-- Strict TypeScript end to end. Client response types for the intelligence APIs come from the server engines through type-only imports (`client/src/lib/types.ts`), so the two sides can't drift apart.
+- Strict TypeScript end to end, with **no untyped API data**: every response the client reads has a declared contract in `client/src/lib/types.ts`. Shapes computed by server engines (matching, skill gap, navigator, graph, memory, rewards) are imported from the server with type-only imports, so the two sides can't drift apart. The API helpers default to `unknown`, so an untyped call site fails the build.
+- **ESLint** (typescript-eslint + react-hooks rules) passes with zero errors and zero warnings; `any` is banned outside two documented places (the raw SQL row type and raw JSON bodies in integration tests). **Prettier** formats the whole codebase.
 - The business logic lives in pure, unit-tested services. Routes only validate (zod), authorise and delegate.
-- **CI** (`.github/workflows/ci.yml`) runs a dependency audit (fails on any high-severity advisory), typecheck, the 46 tests with coverage, and a production build on every push.
+- **CI** (`.github/workflows/ci.yml`) runs a dependency audit (fails on any high-severity advisory), typecheck, lint (`--max-warnings=0`), format check, the 49 tests with coverage, and a production build on every push.
 
 On Vercel, the React build is served from the CDN and the whole API runs as one serverless function on the same domain, so there's no CORS. Locally, `npm start` serves both from one Node process.
 
@@ -188,6 +198,7 @@ On Vercel, the React build is served from the CDN and the whole API runs as one 
 `users`, `skills`, `user_skills`, `entity_skills` (knowledge-graph edges), `knowledge_entries`, `knowledge_helpful`, `categories`, `mentor_profiles`, `mentor_categories`, `mentor_experiences`, `availability_slots`, `mentorship_requests`, `sessions`, `mentor_credits`, `feedback`, `questions`, `answers`, `opportunities`, `applications`, `notifications`, `reports`, `admin_actions`.
 
 Integrity rules enforced **by the database** as well as the API:
+
 - `sessions`: partial unique indexes on `(mentor_id, starts_at)` and `(junior_id, starts_at)` WHERE `status='scheduled'`, so no double booking
 - `mentor_credits.session_id UNIQUE`: credits can't be awarded twice for one session
 - `feedback.session_id UNIQUE` and `CHECK (junior_id <> mentor_id)`: one review per session, no self-rating
@@ -195,21 +206,21 @@ Integrity rules enforced **by the database** as well as the API:
 
 ## 9. Technology stack
 
-| Layer | Choice | Why |
-|---|---|---|
-| Frontend | React 18, Vite 6, TypeScript, Tailwind CSS 4, React Router 7, lucide-react | fast, typed, accessible UI with a small bundle (pages are lazy-loaded) |
-| Backend | Node.js + Express 4 (TypeScript; run natively locally, bundled with esbuild for Vercel) | one codebase for local server and serverless |
-| Database | SQLite (`node:sqlite`, built into Node) | zero external services, relational constraints, fast |
-| Auth | bcrypt password hashes + JWT in an httpOnly, SameSite=Lax cookie | no tokens readable by JavaScript |
-| Validation | zod | every request body is validated on the server |
-| Security | helmet (CSP and headers), custom rate limiter, JSON-only CSRF guard | |
-| Testing | Node's built-in test runner (`node --test`) | no extra test dependencies |
+| Layer      | Choice                                                                                  | Why                                                                    |
+| ---------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Frontend   | React 18, Vite 6, TypeScript, Tailwind CSS 4, React Router 7, lucide-react              | fast, typed, accessible UI with a small bundle (pages are lazy-loaded) |
+| Backend    | Node.js + Express 4 (TypeScript; run natively locally, bundled with esbuild for Vercel) | one codebase for local server and serverless                           |
+| Database   | SQLite (`node:sqlite`, built into Node)                                                 | zero external services, relational constraints, fast                   |
+| Auth       | bcrypt password hashes + JWT in an httpOnly, SameSite=Lax cookie                        | no tokens readable by JavaScript                                       |
+| Validation | zod                                                                                     | every request body is validated on the server                          |
+| Security   | helmet (CSP and headers), custom rate limiter, JSON-only CSRF guard                     |                                                                        |
+| Testing    | Node's built-in test runner (`node --test`)                                             | no extra test dependencies                                             |
 
 Runtime dependencies: only 6 (`express`, `bcryptjs`, `jsonwebtoken`, `zod`, `cookie-parser`, `helmet`).
 
 ## 10. Main workflows
 
-1. **Junior finds a mentor**: *Find mentors* → describe the need → see what was understood → ranked, explained mentors → *View profile* / *Request guidance* (form pre-filled).
+1. **Junior finds a mentor**: _Find mentors_ → describe the need → see what was understood → ranked, explained mentors → _View profile_ / _Request guidance_ (form pre-filled).
 2. **Request lifecycle**: junior sends (optionally anonymously) → mentor is notified → accept / decline / ask for clarification / suggest a better mentor → junior books a slot → session `scheduled`.
 3. **Completion and credits**: after the start time, **both** participants confirm → session `completed`, request `completed`, credits awarded once → junior leaves feedback → mentor stats, level and leaderboard update.
 4. **Opportunities**: senior posts → juniors see a personal fit score and apply → owner accepts or rejects (positions enforced) → applicants are notified.
@@ -218,16 +229,16 @@ Runtime dependencies: only 6 (`express`, `bcryptjs`, `jsonwebtoken`, `zod`, `coo
 
 ## 11. How to use (demo script for judges)
 
-Open the live URL and use the one-click demo buttons. All demo people and records are fictional sample data, marked with a *Demo* badge.
+Open the live URL and use the one-click demo buttons. All demo people and records are fictional sample data, marked with a _Demo_ badge.
 
-1. **Junior demo** → *Goal Navigator* (goal pre-loaded: *Machine learning internship*): readiness %, roadmap steps with Campus Memory resources and seniors found through the graph, projects, opportunities with missing requirements. Click **I've learned numpy** and watch the roadmap and readiness update. Try the goal *Data analyst internship*.
-2. *Knowledge Graph* → search `sql` → click nodes and read the explanation paths. *Campus Memory* → search `sql interview` → read "why it matched" and toggle *Verified only*.
-3. *Find mentors* → click **Use example text** → **Find matching seniors**. See the parsed requirement, ranked mentors, reasons and "Why this score?" breakdown.
+1. **Junior demo** → _Goal Navigator_ (goal pre-loaded: _Machine learning internship_): readiness %, roadmap steps with Campus Memory resources and seniors found through the graph, projects, opportunities with missing requirements. Click **I've learned numpy** and watch the roadmap and readiness update. Try the goal _Data analyst internship_.
+2. _Knowledge Graph_ → search `sql` → click nodes and read the explanation paths. _Campus Memory_ → search `sql interview` → read "why it matched" and toggle _Verified only_.
+3. _Find mentors_ → click **Use example text** → **Find matching seniors**. See the parsed requirement, ranked mentors, reasons and "Why this score?" breakdown.
    Click **Request guidance** on Aditya Patil → submit.
-4. *Sessions* → **Confirm it happened** on "Guidance on my first ML project" (the senior already confirmed it) → session completes and **15 credits** are awarded → **Give feedback**.
-5. *Opportunities* → see opportunities ranked by fit → **Apply**. *Ask seniors* → post an anonymous question.
-6. Log out → **Senior demo** → *Requests* → open the new request → **Accept** → pick a slot to schedule. Check *Recognition* for level, badges and credit history. *Opportunities → Post & manage* to review applicants.
-7. Log out → **Admin demo** → *Verification* (verify Memory entries and opportunities), *Overview* (demand vs supply), *Users* → **Review** a senior → verify entries, *Moderation* → handle the sample report.
+4. _Sessions_ → **Confirm it happened** on "Guidance on my first ML project" (the senior already confirmed it) → session completes and **15 credits** are awarded → **Give feedback**.
+5. _Opportunities_ → see opportunities ranked by fit → **Apply**. _Ask seniors_ → post an anonymous question.
+6. Log out → **Senior demo** → _Requests_ → open the new request → **Accept** → pick a slot to schedule. Check _Recognition_ for level, badges and credit history. _Opportunities → Post & manage_ to review applicants.
+7. Log out → **Admin demo** → _Verification_ (verify Memory entries and opportunities), _Overview_ (demand vs supply), _Users_ → **Review** a senior → verify entries, _Moderation_ → handle the sample report.
 
 ## 12. Local setup
 
@@ -253,13 +264,13 @@ To reset the demo data, delete the `data/` folder and restart.
 
 ## 13. Environment variables
 
-| Variable | Required | Example / default | Purpose |
-|---|---|---|---|
-| `JWT_SECRET` | **yes in production** | `<long random string>` | signs session tokens. The server refuses to start in production without it |
-| `NODE_ENV` | recommended | `production` | enables secure cookies |
-| `PORT` | no | `3001` | HTTP port |
-| `DATABASE_PATH` | no | `./data/seniorbridge.db` | SQLite file location |
-| `DEMO_MODE` | no | `true` | enables the one-click demo logins (`false` disables them) |
+| Variable        | Required              | Example / default        | Purpose                                                                    |
+| --------------- | --------------------- | ------------------------ | -------------------------------------------------------------------------- |
+| `JWT_SECRET`    | **yes in production** | `<long random string>`   | signs session tokens. The server refuses to start in production without it |
+| `NODE_ENV`      | recommended           | `production`             | enables secure cookies                                                     |
+| `PORT`          | no                    | `3001`                   | HTTP port                                                                  |
+| `DATABASE_PATH` | no                    | `./data/seniorbridge.db` | SQLite file location                                                       |
+| `DEMO_MODE`     | no                    | `true`                   | enables the one-click demo logins (`false` disables them)                  |
 
 No secrets are committed. `.env` is git-ignored, and only `.env.example` (placeholders) is in the repo.
 
@@ -272,7 +283,8 @@ The app is deployed on **Vercel** (`vercel.json`):
 - The database is SQLite in the function's writable `/tmp` directory, created and seeded with the demo data on each cold start.
 
 Steps:
-1. Import the GitHub repo at [vercel.com/new](https://vercel.com/new) (framework preset: *Other*; build settings come from `vercel.json`), **or** run `npx vercel --prod` from the repo.
+
+1. Import the GitHub repo at [vercel.com/new](https://vercel.com/new) (framework preset: _Other_; build settings come from `vercel.json`), **or** run `npx vercel --prod` from the repo.
 2. Add environment variables `JWT_SECRET` (a long random string) and `NODE_ENV=production` (plus optionally `DEMO_MODE=true`).
 3. Open the URL. `/api/health` should return `{"ok":true}`.
 
@@ -289,23 +301,25 @@ Any Node 22.18+ server can also run it as one long-lived process (`npm run build
 - **Privacy**: email hidden unless the user opts in. Anonymous identities are never sent to other users, and an admin reveal requires a report and a reason and is audit-logged. **Account deactivation** erases name, email, bio, skills and slots and cancels open work.
 - Admins cannot be self-registered.
 - **Dependencies**: `npm audit` reports **0 known vulnerabilities**. CI fails on any high-severity advisory. Dependencies are pinned in `package-lock.json`. The JWT secret is required in production and is never committed (`.env.example` only).
-- Honest data: unverified achievements are labelled *Self-reported*. Recognition is described as platform-issued. Sample data is clearly marked as demo data.
+- Honest data: unverified achievements are labelled _Self-reported_. Recognition is described as platform-issued. Sample data is clearly marked as demo data.
 
 ## 15.1 Accessibility (WCAG 2.1 AA practices)
 
 - Semantic landmarks, `lang="en"`, and a **skip-to-content** link. Every form control has a programmatic label, with hints and errors linked by `aria-describedby`.
 - Visible `:focus-visible` outlines. Everything works by keyboard: modals are native `<dialog>` elements (focus trap, Escape to close), Escape closes the mobile menu, and **knowledge-graph nodes are focusable buttons** (Enter or Space to explore).
 - The graph SVG is never the only view: the same nodes, with their explanation paths, are also given as a grouped list. The current node is marked with `aria-current`.
-- Live results use `aria-live` regions. The star rating is a labelled `radiogroup`. Icons are `aria-hidden`, and status is never shown by colour alone (text badges such as *Verified*, *Unverified*, *Not eligible yet*).
+- Live results use `aria-live` regions. The star rating is a labelled `radiogroup`. Icons are `aria-hidden`, and status is never shown by colour alone (text badges such as _Verified_, _Unverified_, _Not eligible yet_).
 - `prefers-reduced-motion` disables animations and smooth scrolling. The layout is responsive down to 320 px.
 
 ## 16. Testing
 
 ```bash
-npm test               # 46 automated tests (node:test), API tests use an in-memory database
-npm run test:coverage  # same suite with a coverage report (~90% of server lines)
+npm test               # 49 automated tests (node:test), API tests use an in-memory database
+npm run test:coverage  # same suite with a coverage report (~89% of lines)
 npm run audit          # dependency vulnerability check
 npm run typecheck
+npm run lint           # ESLint, zero warnings
+npm run format:check   # Prettier
 ```
 
 **Engine unit tests** (`server/tests/engines.test.ts`): NL parsing of the example requirement, `html`≠`ml`, alias normalisation, ranking order, score = sum of breakdown, perfect/empty profiles, weight re-normalisation for missing criteria, exclusion of unavailable, inactive and non-senior mentors, partial credit for related skills, skill gap (including unknown goals), opportunity eligibility, level rules (low ratings can't level up).
@@ -316,12 +330,14 @@ npm run typecheck
 
 **Service and hardening tests** (`server/tests/services.test.ts`): the read-model cache is reused until a write changes rows, then recomputed; Memory ranking (skill/title beat body hits, verified and helpful only break ties, capped bonus); graph edges are bidirectional with explanation paths; verified experience outranks bare claims; security headers (CSP, nosniff, no `x-powered-by`); httpOnly/SameSite cookie; malformed (400) and oversized (413) bodies; SQL metacharacters treated as data.
 
-Latest local run: **46 passed, 0 failed**, with about **90% line coverage** of server code. The deployed app was also checked end to end on 8 Dec 2026: health check, SPA routes, demo login, NL matching, and register → request → accept → book (status `scheduled`).
+**Client helper tests** (`client/src/lib/format.test.ts`): dates always render in campus time (IST) whatever the viewer's timezone, date-only values never shift a day, relative times, and slug/year labels.
+
+Latest local run: **49 passed, 0 failed**, with about **89% line coverage** (server and client helpers); typecheck, ESLint and Prettier are all clean. The deployed app was also checked end to end on 8 Dec 2026: health check, SPA routes, demo login, NL matching, and register → request → accept → book (status `scheduled`).
 
 ## 17. Assumptions and limitations
 
 - Single campus, single time zone (IST). Slots are weekly recurring times in campus time.
-- **Storage on Vercel is ephemeral**: serverless instances keep SQLite in `/tmp`, so records created on the live demo can reset to the seed data when Vercel starts a new instance, and two concurrent instances don't share writes. Demo accounts and seed data are identical on every instance. Session tokens bind user id *and* email, so a token never maps to a different user. For a real campus rollout, swap `server/db.ts` for a hosted database (Turso/libSQL keeps the same SQL, or Postgres), or run the single-process server (`npm start`) with a persistent disk.
+- **Storage on Vercel is ephemeral**: serverless instances keep SQLite in `/tmp`, so records created on the live demo can reset to the seed data when Vercel starts a new instance, and two concurrent instances don't share writes. Demo accounts and seed data are identical on every instance. Session tokens bind user id _and_ email, so a token never maps to a different user. For a real campus rollout, swap `server/db.ts` for a hosted database (Turso/libSQL keeps the same SQL, or Postgres), or run the single-process server (`npm start`) with a persistent disk.
 - Notifications are in-app only (no email or calendar integration). Session meeting links are arranged by participants.
 - The NLP is rule-based with a curated vocabulary. Unknown terms are kept as custom skills but get no alias or cluster understanding.
 - Skill-gap paths are a predefined, editable knowledge map, **not** derived from live industry data.

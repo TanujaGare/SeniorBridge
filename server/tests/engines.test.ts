@@ -6,12 +6,26 @@ import { analyzeSkillGap, findGoal, scoreOpportunity } from '../services/insight
 import { levelFor, badgesFor, type MentorStats } from '../services/rewards.ts';
 
 const mentor = (over: Partial<MentorCandidate>): MentorCandidate => ({
-  id: 1, name: 'M', branch: 'CSE', year: 4, skills: [], categories: [], experiences: [], available: true, active: true,
-  slotCount: 4, openLoad: 0, maxLoad: 5, commMethods: ['video-call'], ...over,
+  id: 1,
+  name: 'M',
+  branch: 'CSE',
+  year: 4,
+  skills: [],
+  categories: [],
+  experiences: [],
+  available: true,
+  active: true,
+  slotCount: 4,
+  openLoad: 0,
+  maxLoad: 5,
+  commMethods: ['video-call'],
+  ...over,
 });
 
 test('parser understands the example natural-language requirement', () => {
-  const p = parseRequirement('I am a second-year computer science student. I know basic Python and want to learn machine learning. I am interested in hackathons and want guidance for my first internship.');
+  const p = parseRequirement(
+    'I am a second-year computer science student. I know basic Python and want to learn machine learning. I am interested in hackathons and want guidance for my first internship.',
+  );
   assert.equal(p.year, 2);
   assert.equal(p.branch, 'CSE');
   assert.ok(p.skills.includes('python'));
@@ -31,9 +45,20 @@ test('normalizeSkills maps aliases and removes duplicates', () => {
 });
 
 test('ML mentor outranks web mentor for an ML request, with reasons and bounded score', () => {
-  const ml = mentor({ id: 1, skills: ['python', 'machine learning'], categories: ['ai-ml', 'hackathons'],
-    experiences: [{ type: 'project', title: 'Crop disease CNN', description: 'deep learning machine learning model', verified: true },
-      { type: 'hackathon', title: 'SIH', description: '', verified: false }] });
+  const ml = mentor({
+    id: 1,
+    skills: ['python', 'machine learning'],
+    categories: ['ai-ml', 'hackathons'],
+    experiences: [
+      {
+        type: 'project',
+        title: 'Crop disease CNN',
+        description: 'deep learning machine learning model',
+        verified: true,
+      },
+      { type: 'hackathon', title: 'SIH', description: '', verified: false },
+    ],
+  });
   const web = mentor({ id: 2, skills: ['react', 'css'], categories: ['web-development'] });
   const q = { skills: ['python', 'machine learning'], categories: ['ai-ml'], branch: 'CSE', year: 2 };
   const { results } = rankMentors([web, ml], q, 0);
@@ -46,13 +71,17 @@ test('ML mentor outranks web mentor for an ML request, with reasons and bounded 
 });
 
 test('perfect profile scores 100 and empty profile scores low', () => {
-  const perfect = mentor({ skills: ['python'], categories: ['ai-ml'], commMethods: ['chat'],
+  const perfect = mentor({
+    skills: ['python'],
+    categories: ['ai-ml'],
+    commMethods: ['chat'],
     experiences: [
       { type: 'project', title: 'python app', description: '', verified: true },
       { type: 'project', title: 'python tool', description: '', verified: true },
       { type: 'internship', title: 'x', description: '', verified: true },
       { type: 'internship', title: 'y', description: '', verified: true },
-    ] });
+    ],
+  });
   const q = { skills: ['python'], categories: ['ai-ml'], branch: 'CSE', commMethod: 'chat' as const };
   assert.equal(scoreMentor(perfect, q).score, 100);
   const empty = mentor({ slotCount: 0, branch: 'Civil' });
@@ -68,13 +97,21 @@ test('missing criteria are excluded and weights re-normalised', () => {
 
 test('unavailable, inactive and non-senior mentors are excluded', () => {
   const q = { skills: ['python'], categories: [], year: 3 };
-  const { results, excluded } = rankMentors([
-    mentor({ id: 1, skills: ['python'], available: false }),
-    mentor({ id: 2, skills: ['python'], active: false }),
-    mentor({ id: 3, skills: ['python'], year: 3 }),
-  ], q, 0);
+  const { results, excluded } = rankMentors(
+    [
+      mentor({ id: 1, skills: ['python'], available: false }),
+      mentor({ id: 2, skills: ['python'], active: false }),
+      mentor({ id: 3, skills: ['python'], year: 3 }),
+    ],
+    q,
+    0,
+  );
   assert.equal(results.length, 0);
-  assert.deepEqual(excluded.map((e) => e.reason).sort(), ['inactive account', 'mentor marked unavailable', 'not senior to the student']);
+  assert.deepEqual(excluded.map((e) => e.reason).sort(), [
+    'inactive account',
+    'mentor marked unavailable',
+    'not senior to the student',
+  ]);
 });
 
 test('related skills earn partial credit', () => {
@@ -90,7 +127,8 @@ test('skill gap identifies missing skills for a data analyst goal', () => {
   const r = analyzeSkillGap(['python', 'sql'], goal);
   assert.ok(r.have.some((h) => h.skill === 'sql'));
   const missing = r.missing.map((m) => m.skill);
-  for (const s of ['statistics', 'data visualization', 'excel']) assert.ok(missing.includes(s) || r.partial.some((p) => p.skill === s), s);
+  for (const s of ['statistics', 'data visualization', 'excel'])
+    assert.ok(missing.includes(s) || r.partial.some((p) => p.skill === s), s);
   assert.ok(r.coverage > 0 && r.coverage < 100);
 });
 
@@ -100,17 +138,42 @@ test('unknown goal returns null', () => {
 
 test('opportunity scoring rewards skill fit and flags ineligibility', () => {
   const now = new Date('2026-12-01T10:00:00Z');
-  const o = { id: 1, skills: ['python', 'machine learning'], branchPref: null, minYear: null, deadline: '2026-12-03', positions: 2, accepted: 0 };
-  const good = scoreOpportunity(o, { skills: ['python', 'machine learning'], interests: [], branch: 'CSE', year: 2 }, now);
+  const o = {
+    id: 1,
+    skills: ['python', 'machine learning'],
+    branchPref: null,
+    minYear: null,
+    deadline: '2026-12-03',
+    positions: 2,
+    accepted: 0,
+  };
+  const good = scoreOpportunity(
+    o,
+    { skills: ['python', 'machine learning'], interests: [], branch: 'CSE', year: 2 },
+    now,
+  );
   const weak = scoreOpportunity(o, { skills: ['autocad'], interests: [], branch: 'CSE', year: 2 }, now);
   assert.ok(good.score > weak.score);
-  const inel = scoreOpportunity({ ...o, minYear: 3 }, { skills: ['python'], interests: [], branch: 'CSE', year: 1 }, now);
+  const inel = scoreOpportunity(
+    { ...o, minYear: 3 },
+    { skills: ['python'], interests: [], branch: 'CSE', year: 1 },
+    now,
+  );
   assert.equal(inel.eligible, false);
   assert.ok(inel.score <= 30);
 });
 
 test('mentor levels require verified contributions and quality', () => {
-  const base: MentorStats = { completedSessions: 0, credits: 0, avgRating: null, reviewCount: 0, studentsGuided: 0, hours: 0, categoriesGuided: [], verified: false };
+  const base: MentorStats = {
+    completedSessions: 0,
+    credits: 0,
+    avgRating: null,
+    reviewCount: 0,
+    studentsGuided: 0,
+    hours: 0,
+    categoriesGuided: [],
+    verified: false,
+  };
   assert.equal(levelFor(base).id, 'beginner');
   assert.equal(levelFor({ ...base, completedSessions: 3, credits: 30 }).id, 'active');
   // Many sessions but poor rating cannot reach Senior Mentor

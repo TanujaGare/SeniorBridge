@@ -32,7 +32,8 @@ function Guard({ roles, children }: { roles?: Role[]; children: ReactNode }) {
   const { user, ready } = useAuth();
   if (!ready) return <Spinner />;
   if (!user) return <Navigate to="/login" replace />;
-  if (roles && !roles.includes(user.role)) return <Navigate to={user.role === 'admin' ? '/admin' : '/dashboard'} replace />;
+  if (roles && !roles.includes(user.role))
+    return <Navigate to={user.role === 'admin' ? '/admin' : '/dashboard'} replace />;
   return <>{children}</>;
 }
 
@@ -46,7 +47,9 @@ function PublicOnly({ children }: { children: ReactNode }) {
 const NotFound = () => (
   <div className="py-20 text-center">
     <h1 className="text-2xl font-semibold text-navy-900">Page not found</h1>
-    <a href="/" className="mt-4 inline-block text-brand-600 underline">Go home</a>
+    <a href="/" className="mt-4 inline-block text-brand-600 underline">
+      Go home
+    </a>
   </div>
 );
 
@@ -60,30 +63,134 @@ createRoot(document.getElementById('root')!).render(
       <AuthProvider>
         <Suspense fallback={<Spinner />}>
           <Routes>
-            <Route path="/" element={<PublicOnly><Landing /></PublicOnly>} />
-            <Route path="/login" element={<PublicOnly><Login /></PublicOnly>} />
-            <Route path="/register" element={<PublicOnly><Register /></PublicOnly>} />
-            <Route element={<Guard><Layout /></Guard>}>
-              <Route path="/dashboard" element={<Guard roles={JS}><Dashboard /></Guard>} />
-              <Route path="/match" element={<Guard roles={J}><Match /></Guard>} />
-              <Route path="/navigator" element={<Guard roles={J}><Navigator /></Guard>} />
+            <Route
+              path="/"
+              element={
+                <PublicOnly>
+                  <Landing />
+                </PublicOnly>
+              }
+            />
+            <Route
+              path="/login"
+              element={
+                <PublicOnly>
+                  <Login />
+                </PublicOnly>
+              }
+            />
+            <Route
+              path="/register"
+              element={
+                <PublicOnly>
+                  <Register />
+                </PublicOnly>
+              }
+            />
+            <Route
+              element={
+                <Guard>
+                  <Layout />
+                </Guard>
+              }
+            >
+              <Route
+                path="/dashboard"
+                element={
+                  <Guard roles={JS}>
+                    <Dashboard />
+                  </Guard>
+                }
+              />
+              <Route
+                path="/match"
+                element={
+                  <Guard roles={J}>
+                    <Match />
+                  </Guard>
+                }
+              />
+              <Route
+                path="/navigator"
+                element={
+                  <Guard roles={J}>
+                    <Navigator />
+                  </Guard>
+                }
+              />
               <Route path="/growth" element={<Navigate to="/navigator" replace />} />
               <Route path="/graph" element={<KnowledgeGraph />} />
               <Route path="/memory" element={<Memory />} />
               <Route path="/mentors" element={<MentorDirectory />} />
               <Route path="/mentors/:id" element={<MentorDetail />} />
-              <Route path="/requests" element={<Guard roles={JS}><Requests /></Guard>} />
-              <Route path="/requests/:id" element={<Guard roles={JS}><RequestDetail /></Guard>} />
-              <Route path="/sessions" element={<Guard roles={JS}><Sessions /></Guard>} />
-              <Route path="/questions" element={<Guard roles={JS}><Questions /></Guard>} />
+              <Route
+                path="/requests"
+                element={
+                  <Guard roles={JS}>
+                    <Requests />
+                  </Guard>
+                }
+              />
+              <Route
+                path="/requests/:id"
+                element={
+                  <Guard roles={JS}>
+                    <RequestDetail />
+                  </Guard>
+                }
+              />
+              <Route
+                path="/sessions"
+                element={
+                  <Guard roles={JS}>
+                    <Sessions />
+                  </Guard>
+                }
+              />
+              <Route
+                path="/questions"
+                element={
+                  <Guard roles={JS}>
+                    <Questions />
+                  </Guard>
+                }
+              />
               <Route path="/questions/:id" element={<QuestionDetail />} />
-              <Route path="/opportunities" element={<Guard roles={JS}><Opportunities /></Guard>} />
-              <Route path="/opportunities/manage" element={<Guard roles={S}><ManageOpportunities /></Guard>} />
+              <Route
+                path="/opportunities"
+                element={
+                  <Guard roles={JS}>
+                    <Opportunities />
+                  </Guard>
+                }
+              />
+              <Route
+                path="/opportunities/manage"
+                element={
+                  <Guard roles={S}>
+                    <ManageOpportunities />
+                  </Guard>
+                }
+              />
               <Route path="/achievements" element={<Achievements />} />
               <Route path="/notifications" element={<Notifications />} />
-              <Route path="/profile" element={<Guard roles={JS}><Profile /></Guard>} />
+              <Route
+                path="/profile"
+                element={
+                  <Guard roles={JS}>
+                    <Profile />
+                  </Guard>
+                }
+              />
               <Route path="/settings" element={<Settings />} />
-              <Route path="/admin" element={<Guard roles={['admin']}><Admin /></Guard>} />
+              <Route
+                path="/admin"
+                element={
+                  <Guard roles={['admin']}>
+                    <Admin />
+                  </Guard>
+                }
+              />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>

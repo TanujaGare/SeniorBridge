@@ -13,5 +13,5 @@ seedIfEmpty(db);
 
 const port = Number(process.env.PORT ?? 3001);
 createApp(db, { staticDir: join(root, 'dist') }).listen(port, () => {
-  console.log(`SeniorBridge listening on http://localhost:${port}`);
+  console.info(`SeniorBridge listening on http://localhost:${port}`);
 });

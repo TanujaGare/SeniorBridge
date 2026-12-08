@@ -2,7 +2,16 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { api, post } from './api';
 
 export type Role = 'junior' | 'senior' | 'admin';
-export interface User { id: number; name: string; email: string; role: Role; branch?: string; year?: number; isDemo?: boolean; unread?: number }
+export interface User {
+  id: number;
+  name: string;
+  email: string;
+  role: Role;
+  branch?: string;
+  year?: number;
+  isDemo?: boolean;
+  unread?: number;
+}
 
 export interface Meta {
   categories: { slug: string; name: string }[];
@@ -14,7 +23,14 @@ export interface Meta {
   minMatchScore: number;
   opportunityWeights: Record<string, number>;
   creditRules: Record<string, number>;
-  levels: { id: string; name: string; minSessions: number; minCredits: number; minRating: number; minReviews: number }[];
+  levels: {
+    id: string;
+    name: string;
+    minSessions: number;
+    minCredits: number;
+    minRating: number;
+    minReviews: number;
+  }[];
   demoMode: boolean;
 }
 
@@ -42,7 +58,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    Promise.all([refresh(), api<Meta>('/meta').then(setMeta).catch(() => undefined)]).finally(() => setReady(true));
+    Promise.all([
+      refresh(),
+      api<Meta>('/meta')
+        .then(setMeta)
+        .catch(() => undefined),
+    ]).finally(() => setReady(true));
   }, [refresh]);
 
   const logout = useCallback(async () => {
@@ -59,4 +80,5 @@ export function useAuth() {
   return v;
 }
 
-export const categoryName = (meta: Meta | null, slug: string) => meta?.categories.find((c) => c.slug === slug)?.name ?? slug;
+export const categoryName = (meta: Meta | null, slug: string) =>
+  meta?.categories.find((c) => c.slug === slug)?.name ?? slug;

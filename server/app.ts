@@ -17,20 +17,25 @@ export function createApp(db: DB, opts: { staticDir?: string } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
-  app.use(helmet({
-    contentSecurityPolicy: {
-      directives: {
-        defaultSrc: ["'self'"],
-        styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
-        fontSrc: ["'self'", 'https://fonts.gstatic.com'],
-        imgSrc: ["'self'", 'data:'],
-        scriptSrc: ["'self'"],
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+          fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+          imgSrc: ["'self'", 'data:'],
+          scriptSrc: ["'self'"],
+        },
       },
-    },
-  }));
+    }),
+  );
   app.use(express.json({ limit: '50kb' }));
   app.use(cookieParser());
-  app.use((req, _res, next) => { req.db = db; next(); });
+  app.use((req, _res, next) => {
+    req.db = db;
+    next();
+  });
 
   // CSRF defence: state-changing API calls must be JSON (cannot be sent cross-site without CORS preflight)
   app.use('/api', (req, _res, next) => {
@@ -41,7 +46,9 @@ export function createApp(db: DB, opts: { staticDir?: string } = {}) {
   });
   app.use('/api', loadUser);
 
-  app.get('/api/health', (_req, res) => { res.json({ ok: true }); });
+  app.get('/api/health', (_req, res) => {
+    res.json({ ok: true });
+  });
   app.use('/api/meta', metaRoutes());
   app.use('/api/auth', authRoutes());
   app.use('/api/profile', profileRoutes());
@@ -70,7 +77,8 @@ export function createApp(db: DB, opts: { staticDir?: string } = {}) {
     if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });
     if (err?.type === 'entity.parse.failed') return res.status(400).json({ error: 'Malformed JSON body' });
     if (err?.type === 'entity.too.large') return res.status(413).json({ error: 'Request body too large' });
-    if (String(err?.message ?? '').includes('UNIQUE constraint failed')) return res.status(409).json({ error: 'This conflicts with an existing record' });
+    if (String(err?.message ?? '').includes('UNIQUE constraint failed'))
+      return res.status(409).json({ error: 'This conflicts with an existing record' });
     console.error(err);
     res.status(500).json({ error: 'Something went wrong on our side. Please try again.' });
   };

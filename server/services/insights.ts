@@ -21,7 +21,10 @@ export function findGoal(goalText: string): GoalPath | null {
   let bestLen = 0;
   for (const g of GOAL_PATHS) {
     for (const k of g.keywords) {
-      if (k.length > bestLen && containsTerm(text, k)) { best = g; bestLen = k.length; }
+      if (k.length > bestLen && containsTerm(text, k)) {
+        best = g;
+        bestLen = k.length;
+      }
     }
   }
   return best;
@@ -31,15 +34,27 @@ export function analyzeSkillGap(currentSkills: string[], goal: GoalPath): SkillG
   const have = new Set(currentSkills);
   const out: SkillGapResult = {
     goal: { id: goal.id, label: goal.label, category: goal.category },
-    coverage: 0, have: [], partial: [], missing: [], milestones: goal.milestones,
+    coverage: 0,
+    have: [],
+    partial: [],
+    missing: [],
+    milestones: goal.milestones,
   };
   let points = 0;
   for (const req of goal.requirements) {
     const label = req.anyOf.join(' / ');
     const owned = req.anyOf.find((s) => have.has(s));
-    if (owned) { out.have.push({ skill: owned, why: req.why }); points += 1; continue; }
+    if (owned) {
+      out.have.push({ skill: owned, why: req.why });
+      points += 1;
+      continue;
+    }
     const via = req.anyOf.flatMap((s) => [...relatedSkills(s)]).find((r) => have.has(r));
-    if (via) { out.partial.push({ skill: label, via, why: req.why }); points += 0.25; continue; }
+    if (via) {
+      out.partial.push({ skill: label, via, why: req.why });
+      points += 0.25;
+      continue;
+    }
     out.missing.push({ skill: label, why: req.why });
   }
   out.coverage = Math.round((points / goal.requirements.length) * 100);
@@ -59,9 +74,18 @@ export interface OpportunityLite {
   positions: number;
   accepted: number;
 }
-export interface StudentLite { skills: string[]; interests: string[]; branch: string | null; year: number | null }
+export interface StudentLite {
+  skills: string[];
+  interests: string[];
+  branch: string | null;
+  year: number | null;
+}
 export interface OpportunityMatch {
-  opportunityId: number; score: number; eligible: boolean; reasons: string[]; matchedSkills: string[];
+  opportunityId: number;
+  score: number;
+  eligible: boolean;
+  reasons: string[];
+  matchedSkills: string[];
   /** requirements the student does not meet yet (skills, eligibility) */
   missingRequirements: string[];
 }
@@ -79,7 +103,9 @@ export function scoreOpportunity(o: OpportunityLite, s: StudentLite, now = new D
   const related = o.skills.filter((k) => !mine.has(k) && [...relatedSkills(k)].some((r) => mine.has(r)));
   // Interests show motivation but are not skills: half credit, still listed as missing
   const interested = o.skills.filter((k) => !mine.has(k) && !related.includes(k) && interests.has(k));
-  const skillScore = o.skills.length ? (matched.length + 0.5 * related.length + 0.5 * interested.length) / o.skills.length : 0.5;
+  const skillScore = o.skills.length
+    ? (matched.length + 0.5 * related.length + 0.5 * interested.length) / o.skills.length
+    : 0.5;
   if (matched.length) reasons.push(`You have ${matched.join(', ')}`);
   if (related.length) reasons.push(`Related experience for ${related.join(', ')}`);
   if (interested.length) reasons.push(`Matches your interest in ${interested.join(', ')}`);
@@ -90,7 +116,8 @@ export function scoreOpportunity(o: OpportunityLite, s: StudentLite, now = new D
   let eligible = true;
   let elig = 1;
   if (o.minYear && s.year && s.year < o.minYear) {
-    eligible = false; elig = 0;
+    eligible = false;
+    elig = 0;
     reasons.push(`Requires year ${o.minYear}+`);
     missingRequirements.unshift(`Eligibility: year ${o.minYear}+ (you are in year ${s.year})`);
   }
@@ -109,6 +136,15 @@ export function scoreOpportunity(o: OpportunityLite, s: StudentLite, now = new D
   const openingsScore = o.positions > 0 ? Math.max(0, left) / o.positions : 0;
 
   const w = OPPORTUNITY_WEIGHTS;
-  const score = Math.round(w.skills * skillScore + w.eligibility * elig + w.deadline * deadlineScore + w.openings * openingsScore);
-  return { opportunityId: o.id, score: eligible ? score : Math.min(score, 30), eligible, reasons, matchedSkills: matched, missingRequirements };
+  const score = Math.round(
+    w.skills * skillScore + w.eligibility * elig + w.deadline * deadlineScore + w.openings * openingsScore,
+  );
+  return {
+    opportunityId: o.id,
+    score: eligible ? score : Math.min(score, 30),
+    eligible,
+    reasons,
+    matchedSkills: matched,
+    missingRequirements,
+  };
 }

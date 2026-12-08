@@ -258,6 +258,13 @@ CREATE TABLE IF NOT EXISTS admin_actions (
 );
 `;
 
+/**
+ * A result row from a hand-written SQL query. Column sets vary per query, so
+ * rows are loosely typed here and narrowed where they leave the data layer:
+ * engines receive typed inputs and every API response has a declared shape
+ * (client/src/lib/types.ts). Inputs are always bound parameters.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- see above
 export type Row = Record<string, any>;
 
 /** Thin typed wrapper over node:sqlite with prepared-statement caching */
@@ -275,12 +282,16 @@ export class DB {
     this.raw.exec(SCHEMA);
     // Additive migration for databases created before opportunity verification existed
     const cols = this.raw.prepare('PRAGMA table_info(opportunities)').all() as { name: string }[];
-    if (!cols.some((c) => c.name === 'verified')) this.raw.exec('ALTER TABLE opportunities ADD COLUMN verified INTEGER NOT NULL DEFAULT 0');
+    if (!cols.some((c) => c.name === 'verified'))
+      this.raw.exec('ALTER TABLE opportunities ADD COLUMN verified INTEGER NOT NULL DEFAULT 0');
   }
 
   private stmt(sql: string) {
     let s = this.cache.get(sql);
-    if (!s) { s = this.raw.prepare(sql); this.cache.set(sql, s); }
+    if (!s) {
+      s = this.raw.prepare(sql);
+      this.cache.set(sql, s);
+    }
     return s;
   }
 
@@ -322,5 +333,9 @@ export class DB {
 }
 
 export const parseJson = <T>(s: string | null | undefined, fallback: T): T => {
-  try { return s ? (JSON.parse(s) as T) : fallback; } catch { return fallback; }
+  try {
+    return s ? (JSON.parse(s) as T) : fallback;
+  } catch {
+    return fallback;
+  }
 };

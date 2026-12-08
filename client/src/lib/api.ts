@@ -8,7 +8,10 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T = any>(path: string, opts: { method?: string; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
+export async function api<T = unknown>(
+  path: string,
+  opts: { method?: string; body?: unknown; signal?: AbortSignal } = {},
+): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`/api${path}`, {
@@ -27,16 +30,16 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
   return data as T;
 }
 
-export const post = <T = any>(path: string, body: unknown = {}) => api<T>(path, { method: 'POST', body });
-export const put = <T = any>(path: string, body: unknown) => api<T>(path, { method: 'PUT', body });
-export const del = <T = any>(path: string) => api<T>(path, { method: 'DELETE', body: {} });
+export const post = <T = unknown>(path: string, body: unknown = {}) => api<T>(path, { method: 'POST', body });
+export const put = <T = unknown>(path: string, body: unknown) => api<T>(path, { method: 'PUT', body });
+export const del = <T = unknown>(path: string) => api<T>(path, { method: 'DELETE', body: {} });
 
 /**
  * Fetch-on-mount hook with loading / error states and a reload function.
  * A newer request aborts the previous one, so fast-changing filters never
  * show stale results or waste bandwidth.
  */
-export function useApi<T = any>(path: string | null) {
+export function useApi<T = unknown>(path: string | null) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(!!path);
