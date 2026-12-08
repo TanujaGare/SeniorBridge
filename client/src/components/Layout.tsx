@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Award, Bell, BookOpen, Briefcase, Network, CalendarClock, Compass, GraduationCap, Inbox, LayoutDashboard, LogOut, Menu, MessageCircleQuestion,
@@ -40,7 +40,15 @@ export default function Layout() {
   const navigate = useNavigate();
 
   // Refresh unread count on navigation; close mobile menu
-  useEffect(() => { setOpen(false); void refresh(); }, [location.pathname, refresh]);
+  // Close the mobile menu on navigation; refresh the unread badge at most every 30 seconds
+  const lastRefresh = useRef(Date.now());
+  useEffect(() => {
+    setOpen(false);
+    if (Date.now() - lastRefresh.current > 30_000) {
+      lastRefresh.current = Date.now();
+      void refresh();
+    }
+  }, [location.pathname, refresh]);
 
   if (!user) return null;
   const items = NAV.filter((n) => n.roles.includes(user.role));

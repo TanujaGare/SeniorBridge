@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Search } from 'lucide-react';
-import { useApi } from '../lib/api';
+import { useApi, useDebounced } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { titleCase } from '../lib/format';
+import type { GraphSearch, GraphView, RelatedNode } from '../lib/types';
 import { Alert, Badge, Card, Input, PageHeader, Spinner, VerifiedBadge } from '../components/ui';
 
 const TYPE_STYLE: Record<string, { color: string; label: string }> = {
@@ -14,14 +15,14 @@ const TYPE_STYLE: Record<string, { color: string; label: string }> = {
   opportunity: { color: '#be185d', label: 'Opportunities' },
 };
 
-function RadialGraph({ data, onSelect }: { data: any; onSelect: (id: string) => void }) {
+function RadialGraph({ data, onSelect }: { data: GraphView; onSelect: (id: string) => void }) {
   const size = 560, c = size / 2;
   const layout = useMemo(() => {
     const pos = new Map<string, { x: number; y: number }>([[data.center.id, { x: c, y: c }]]);
     for (const depth of [1, 2]) {
-      const ring = data.related.filter((n: any) => n.depth === depth);
+      const ring = data.related.filter((n) => n.depth === depth);
       const r = depth === 1 ? 140 : 245;
-      ring.forEach((n: any, i: number) => {
+      ring.forEach((n, i) => {
         const a = (2 * Math.PI * i) / Math.max(ring.length, 1) + (depth === 2 ? Math.PI / Math.max(ring.length, 1) : 0);
         pos.set(n.id, { x: c + r * Math.cos(a), y: c + r * Math.sin(a) });
       });
@@ -31,11 +32,11 @@ function RadialGraph({ data, onSelect }: { data: any; onSelect: (id: string) => 
   const all = [{ ...data.center, depth: 0 }, ...data.related];
   return (
     <svg viewBox={`0 0 ${size} ${size}`} className="h-auto w-full max-w-[560px]" role="img" aria-label={`Graph around ${data.center.label}: ${data.related.length} connected nodes. The same information is listed below.`}>
-      {data.edges.map((e: any) => {
+      {data.edges.map((e) => {
         const a = layout.get(e.from), b = layout.get(e.to);
         return a && b ? <line key={`${e.from}-${e.to}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#cbd5e1" strokeWidth="1" /> : null;
       })}
-      {all.map((n: any) => {
+      {all.map((n) => {
         const p = layout.get(n.id);
         if (!p) return null;
         const r = n.depth === 0 ? 16 : n.depth === 1 ? 9 : 6;
@@ -56,13 +57,14 @@ export default function KnowledgeGraph() {
   const [params, setParams] = useSearchParams();
   const [q, setQ] = useState('');
   const node = params.get('node') ?? (user ? `person:${user.id}` : 'skill:python');
-  const search = useApi<{ nodes: any[]; counts: Record<string, number>; edgeCount: number }>(`/intel/graph/search?q=${encodeURIComponent(q)}`);
-  const explore = useApi(`/intel/graph/explore?node=${encodeURIComponent(node)}`);
+  const searchTerm = useDebounced(q);
+  const search = useApi<GraphSearch>(`/intel/graph/search?q=${encodeURIComponent(searchTerm)}`);
+  const explore = useApi<GraphView>(`/intel/graph/explore?node=${encodeURIComponent(node)}`);
   const select = (id: string) => setParams({ node: id });
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'smooth' }); }, [node]);
 
   const grouped = useMemo(() => {
-    const g: Record<string, any[]> = {};
+    const g: Record<string, RelatedNode[]> = {};
     for (const n of explore.data?.related ?? []) (g[n.type] ??= []).push(n);
     return g;
   }, [explore.data]);

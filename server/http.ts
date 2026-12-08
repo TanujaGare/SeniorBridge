@@ -40,8 +40,8 @@ export const idParam = (req: Request, name = 'id'): number => {
 // ------------------------------------------------------------------ auth
 
 export interface AuthUser { id: number; role: 'junior' | 'senior' | 'admin'; name: string; email: string; status: string }
+// Express declares its request types in a global namespace, so augmentation has to use one too.
 declare global {
-  // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express { interface Request { user?: AuthUser; db: DB } }
 }
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useApi } from '../lib/api';
+import { useApi, useDebounced } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { yearLabel } from '../lib/format';
 import { Alert, Badge, Card, Empty, Field, Input, PageHeader, Select, SkillChips, Spinner, Stars, VerifiedBadge } from '../components/ui';
@@ -9,7 +9,8 @@ export default function MentorDirectory() {
   const { meta } = useAuth();
   const [q, setQ] = useState('');
   const [category, setCategory] = useState('');
-  const { data, error, loading } = useApi<{ mentors: any[] }>(`/mentors?q=${encodeURIComponent(q)}&category=${category}`);
+  const searchTerm = useDebounced(q);
+  const { data, error, loading } = useApi<{ mentors: any[] }>(`/mentors?q=${encodeURIComponent(searchTerm)}&category=${category}`);
 
   return (
     <>

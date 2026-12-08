@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { post, useApi } from '../lib/api';
+import { post, useApi, useDebounced } from '../lib/api';
 import { fmtDate, timeAgo, titleCase, yearLabel } from '../lib/format';
 import { Alert, Badge, Button, Card, Empty, Input, Modal, PageHeader, Select, Spinner, StatusBadge, VerifiedBadge, useAction } from '../components/ui';
 
@@ -91,7 +91,8 @@ function Overview() {
 function Users() {
   const [q, setQ] = useState('');
   const [role, setRole] = useState('');
-  const { data, error, loading, reload } = useApi<{ users: any[] }>(`/admin/users?q=${encodeURIComponent(q)}&role=${role}`);
+  const searchTerm = useDebounced(q);
+  const { data, error, loading, reload } = useApi<{ users: any[] }>(`/admin/users?q=${encodeURIComponent(searchTerm)}&role=${role}`);
   const [review, setReview] = useState<any>(null);
   const exps = useApi<{ experiences: any[] }>(review ? `/admin/mentors/${review.id}/experiences` : null);
   const action = useAction();

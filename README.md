@@ -145,11 +145,25 @@ Browser (React + Vite + Tailwind, TypeScript)
 Express API (Node 24, TypeScript run natively)
   ├─ http.ts        auth, RBAC guards, validation helper, rate limiter, errors
   ├─ routes/        auth · profile · mentors/match · requests/sessions · community · platform/admin
-  ├─ services/      parser · matching · insights (skill gap, opportunities) · rewards · time
+  ├─ routes/intelligence.ts  thin HTTP layer over the intelligence engines
+  ├─ services/      parser · matching · insights · graph · navigator · memory · rewards · time
   └─ db.ts          SQLite via built-in node:sqlite (WAL, FKs, prepared-statement cache)
         ▼
 SQLite database file (auto-created and seeded on first start)
 ```
+
+### Performance and efficiency
+
+- **Read-model cache**: the knowledge graph, mentor candidates and Campus Memory are built once and memoised (`DB.memo`). Any write that changes rows bumps a version counter, which invalidates the cache, so results are always fresh without being rebuilt on every request.
+- **Indexed SQL**: 11 secondary indexes cover every hot lookup (skills, sessions, feedback, applications, open opportunities). Aggregates use grouped `LEFT JOIN`s rather than per-row subqueries, and every statement is prepared once and reused.
+- **Lean client**: every page is lazy-loaded. React and the icons are split into long-lived vendor chunks, and hashed assets are served with `Cache-Control: immutable`. Search boxes are debounced (300 ms), a newer request aborts the stale one (`AbortController`), and notification polling is throttled.
+- **Small server bundle**: the API is bundled and minified by esbuild into a single serverless function.
+
+### Code quality
+
+- Strict TypeScript end to end. Client response types for the intelligence APIs come from the server engines through type-only imports (`client/src/lib/types.ts`), so the two sides can't drift apart.
+- The business logic lives in pure, unit-tested services. Routes only validate (zod), authorise and delegate.
+- **CI** (`.github/workflows/ci.yml`) runs typecheck, the 35 tests and a production build on every push.
 
 On Vercel, the React build is served from the CDN and the whole API runs as one serverless function on the same domain, so there's no CORS. Locally, `npm start` serves both from one Node process.
 
@@ -299,10 +313,12 @@ server/
   repo.ts             shared queries (candidates, stats, skills, notifications)
   seed.ts             demo data (clearly marked)
   routes/             auth, profile, mentors (+insights), requests (+sessions, feedback), community, platform (+admin)
-  services/           knowledge, parser, matching, insights, graph (knowledge graph), rewards, time
-  routes/intelligence.ts  graph explorer, Goal Navigator (cross-engine), Opportunity Intelligence, Campus Memory, verification
+  services/           knowledge, parser, matching, insights, graph (knowledge graph), navigator (cross-engine goal engine), memory (Campus Memory search), rewards, time
+  routes/intelligence.ts  thin HTTP layer: graph explorer, Goal Navigator, Opportunity Intelligence, Campus Memory, verification
   tests/              engines.test.ts, api.test.ts, intelligence.test.ts
+.github/workflows/ci.yml  typecheck + tests + build on every push
 client/
+  src/lib/            API client (abortable, debounced), auth context, shared response types
   src/main.tsx        router and role guards
   src/components/     Layout, UI kit, SlotPicker
   src/pages/          19 pages (Landing, Auth, Dashboard, Navigator, KnowledgeGraph, Memory, Match, Mentor*, Requests, Sessions, Questions, Opportunities, Achievements, Notifications, Profile, Settings, Admin)

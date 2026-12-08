@@ -67,7 +67,12 @@ export class CampusGraph {
   }
 }
 
+/** Cached per viewer until the next database write (see DB.memo) */
 export function buildGraph(db: DB, viewerId?: number): CampusGraph {
+  return db.memo(`graph:${viewerId ?? 0}`, () => computeGraph(db, viewerId));
+}
+
+function computeGraph(db: DB, viewerId?: number): CampusGraph {
   const g = new CampusGraph();
   const people = db.all(`SELECT u.id, u.name, u.branch, u.year, u.role, mp.verified FROM users u
                          LEFT JOIN mentor_profiles mp ON mp.user_id = u.id

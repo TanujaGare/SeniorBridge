@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { AlertCircle, BadgeCheck, CheckCircle2, Inbox, Loader2, Star, X } from 'lucide-react';
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
@@ -209,7 +209,8 @@ export function useAction() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  const run = async (fn: () => Promise<unknown>, okMessage?: string) => {
+  // Stable identity so callers can safely list it in hook dependency arrays
+  const run = useCallback(async (fn: () => Promise<unknown>, okMessage?: string) => {
     setBusy(true); setError(null); setSuccess(null);
     try {
       await fn();
@@ -221,7 +222,7 @@ export function useAction() {
     } finally {
       setBusy(false);
     }
-  };
+  }, []);
   return { busy, error, success, run, setError, setSuccess };
 }
 

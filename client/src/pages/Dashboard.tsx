@@ -3,6 +3,7 @@ import { ArrowRight, Award, CalendarClock, CheckCircle2, Compass, Inbox, Message
 import { useApi } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { fmtDateTime, timeAgo } from '../lib/format';
+import type { RankedOpportunity } from '../lib/types';
 import { Alert, Badge, Card, Empty, PageHeader, Spinner } from '../components/ui';
 
 const Stat = ({ label, value, icon: Icon, to }: { label: string; value: string | number; icon: typeof Inbox; to?: string }) => {
@@ -35,7 +36,7 @@ function Upcoming({ sessions, role }: { sessions: any[]; role: string }) {
 }
 
 function RecommendedOpportunities() {
-  const { data } = useApi<{ goal: string | null; opportunities: any[] }>('/intel/opportunities/recommended');
+  const { data } = useApi<{ goal: string | null; opportunities: RankedOpportunity[] }>('/intel/opportunities/recommended');
   if (!data) return null;
   return (
     <Card className="lg:col-span-2">

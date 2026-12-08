@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "node --watch server/index.ts",
     "dev:client": "vite",
-    "build": "vite build && esbuild server/vercel.ts --bundle --platform=node --format=cjs --target=node22 --log-level=warning --outfile=dist-server/app.cjs",
+    "build": "vite build && esbuild server/vercel.ts --bundle --platform=node --format=cjs --target=node22 --minify --legal-comments=none --log-level=warning --outfile=dist-server/app.cjs",
     "start": "node server/index.ts",
     "test": "node --test --test-reporter=spec \"server/tests/*.test.ts\"",
     "typecheck": "tsc --noEmit -p tsconfig.json"

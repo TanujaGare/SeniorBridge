@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { BookOpen, Search, ThumbsUp } from 'lucide-react';
-import { post, useApi } from '../lib/api';
+import { post, useApi, useDebounced } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { fmtDate, titleCase } from '../lib/format';
+import type { MemoryDetail, MemoryEntry } from '../lib/types';
 import { Alert, Badge, Button, Card, Empty, Field, Input, Modal, PageHeader, Select, SkillChips, Spinner, TagInput, Textarea, useAction } from '../components/ui';
 import { ReportButton } from './MentorDetail';
 import { Trust } from './Navigator';
@@ -47,7 +48,7 @@ function Contribute({ onDone }: { onDone: () => void }) {
 }
 
 function EntryDetail({ id, onClose, onChange }: { id: number; onClose: () => void; onChange: () => void }) {
-  const { data, error, loading, reload } = useApi(`/intel/knowledge/${id}`);
+  const { data, error, loading, reload } = useApi<MemoryDetail>(`/intel/knowledge/${id}`);
   const helpful = useAction();
   return (
     <Modal open onClose={onClose} title={data?.entry.title ?? 'Campus Memory'}>
@@ -74,7 +75,7 @@ function EntryDetail({ id, onClose, onChange }: { id: number; onClose: () => voi
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Related through the knowledge graph</p>
               <ul className="mt-2 space-y-1.5 text-sm">
-                {data.related.map((n: any) => (
+                {data.related.map((n) => (
                   <li key={n.id}>
                     <Link to={n.link ?? `/graph?node=${encodeURIComponent(n.id)}`} onClick={onClose} className="text-brand-700 underline">{n.label}</Link> <span className="text-xs text-slate-500">({n.type}) · {n.path.slice(1, -1).join(' → ')}</span>
                   </li>
@@ -96,7 +97,8 @@ export default function Memory() {
   const [type, setType] = useState('');
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [contributing, setContributing] = useState(false);
-  const { data, error, loading, reload } = useApi<{ entries: any[] }>(`/intel/knowledge?q=${encodeURIComponent(q)}&type=${type}&verified=${verifiedOnly}`);
+  const searchTerm = useDebounced(q);
+  const { data, error, loading, reload } = useApi<{ entries: MemoryEntry[] }>(`/intel/knowledge?q=${encodeURIComponent(searchTerm)}&type=${type}&verified=${verifiedOnly}`);
   const entryId = Number(params.get('entry')) || null;
   const canContribute = user?.role === 'senior' || user?.role === 'admin';
 

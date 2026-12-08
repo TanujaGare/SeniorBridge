@@ -175,10 +175,12 @@ function presentOpportunity(o: Row) {
   };
 }
 
-const OPP_SELECT = `SELECT o.*, u.name AS owner_name,
-  (SELECT COUNT(*) FROM applications a WHERE a.opportunity_id = o.id AND a.status = 'accepted') AS accepted,
-  (SELECT COUNT(*) FROM applications a WHERE a.opportunity_id = o.id AND a.status <> 'withdrawn') AS applicants
-  FROM opportunities o JOIN users u ON u.id = o.owner_id`;
+/** One grouped pass over applications instead of two correlated subqueries per row */
+const OPP_SELECT = `SELECT o.*, u.name AS owner_name, COALESCE(ap.accepted, 0) AS accepted, COALESCE(ap.applicants, 0) AS applicants
+  FROM opportunities o
+  JOIN users u ON u.id = o.owner_id
+  LEFT JOIN (SELECT opportunity_id, SUM(status = 'accepted') AS accepted, SUM(status <> 'withdrawn') AS applicants
+             FROM applications GROUP BY opportunity_id) ap ON ap.opportunity_id = o.id`;
 
 export function opportunityRoutes() {
   const r = Router();

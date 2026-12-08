@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 export class ApiError extends Error {
   status: number;
@@ -8,7 +8,7 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T = any>(path: string, opts: { method?: string; body?: unknown } = {}): Promise<T> {
+export async function api<T = any>(path: string, opts: { method?: string; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`/api${path}`, {
@@ -16,8 +16,10 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
       headers: { 'Content-Type': 'application/json' },
       credentials: 'same-origin',
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+      signal: opts.signal,
     });
-  } catch {
+  } catch (e) {
+    if ((e as Error).name === 'AbortError') throw e;
     throw new ApiError(0, 'Network error. Check your connection and try again.');
   }
   const data = await res.json().catch(() => ({}));
@@ -29,25 +31,47 @@ export const post = <T = any>(path: string, body: unknown = {}) => api<T>(path, 
 export const put = <T = any>(path: string, body: unknown) => api<T>(path, { method: 'PUT', body });
 export const del = <T = any>(path: string) => api<T>(path, { method: 'DELETE', body: {} });
 
-/** Fetch-on-mount hook with explicit loading / error states and a reload function */
+/**
+ * Fetch-on-mount hook with loading / error states and a reload function.
+ * A newer request aborts the previous one, so fast-changing filters never
+ * show stale results or waste bandwidth.
+ */
 export function useApi<T = any>(path: string | null) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(!!path);
+  const inflight = useRef<AbortController | null>(null);
 
   const load = useCallback(async () => {
     if (!path) return;
+    inflight.current?.abort();
+    const ctrl = new AbortController();
+    inflight.current = ctrl;
     setLoading(true);
     try {
-      setData(await api<T>(path));
+      setData(await api<T>(path, { signal: ctrl.signal }));
       setError(null);
     } catch (e) {
+      if ((e as Error).name === 'AbortError') return;
       setError((e as Error).message);
     } finally {
-      setLoading(false);
+      if (inflight.current === ctrl) setLoading(false);
     }
   }, [path]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void load();
+    return () => inflight.current?.abort();
+  }, [load]);
   return { data, error, loading, reload: load, setData };
+}
+
+/** Delays a fast-changing value (e.g. a search box) so requests fire once typing pauses */
+export function useDebounced<T>(value: T, delayMs = 300): T {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const t = setTimeout(() => setDebounced(value), delayMs);
+    return () => clearTimeout(t);
+  }, [value, delayMs]);
+  return debounced;
 }

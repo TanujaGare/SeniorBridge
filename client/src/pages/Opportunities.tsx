@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Briefcase } from 'lucide-react';
-import { post, useApi } from '../lib/api';
+import { post, useApi, useDebounced } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { fmtDate, titleCase } from '../lib/format';
 import { Alert, Badge, Button, Card, Empty, Field, Input, Modal, PageHeader, ScoreRing, Select, SkillChips, Spinner, StatusBadge, Textarea, VerifiedBadge, useAction } from '../components/ui';
@@ -28,7 +28,8 @@ export default function Opportunities() {
   const isJunior = user?.role === 'junior';
   const [type, setType] = useState('');
   const [skill, setSkill] = useState('');
-  const { data, error, loading, reload } = useApi<{ opportunities: any[] }>(`/opportunities?type=${type}&skill=${encodeURIComponent(skill)}`);
+  const skillTerm = useDebounced(skill);
+  const { data, error, loading, reload } = useApi<{ opportunities: any[] }>(`/opportunities?type=${type}&skill=${encodeURIComponent(skillTerm)}`);
   const apps = useApi<{ applications: any[] }>(isJunior ? '/opportunities/applications/mine' : null);
   const [applyTo, setApplyTo] = useState<any>(null);
   const withdraw = useAction();

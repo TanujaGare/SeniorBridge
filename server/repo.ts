@@ -53,7 +53,13 @@ const groupBy = <T extends Row>(rows: T[], key: string) => {
 };
 
 /** Loads every active senior as a matching candidate using 5 set-based queries (no N+1) */
-export function loadMentorCandidates(db: DB): (MentorCandidate & { headline: string; verified: boolean })[] {
+export type CandidateWithProfile = MentorCandidate & { headline: string; verified: boolean };
+
+export function loadMentorCandidates(db: DB): CandidateWithProfile[] {
+  return db.memo('mentor-candidates', () => queryMentorCandidates(db));
+}
+
+function queryMentorCandidates(db: DB): CandidateWithProfile[] {
   const mentors = db.all(`SELECT u.id, u.name, u.branch, u.year, u.status, mp.headline, mp.available, mp.comm_methods,
                                  mp.max_active, mp.verified
                           FROM users u JOIN mentor_profiles mp ON mp.user_id = u.id
@@ -108,6 +114,8 @@ export function mentorStats(db: DB, mentorId: number): MentorStats {
     verified,
   };
 }
+
+export type StudentContext = ReturnType<typeof studentContext>;
 
 export function studentContext(db: DB, userId: number) {
   const u = db.get('SELECT id, branch, year, interests, goal FROM users WHERE id = ?', userId);

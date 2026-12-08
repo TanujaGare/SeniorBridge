@@ -234,6 +234,19 @@ CREATE TABLE IF NOT EXISTS knowledge_helpful (
   PRIMARY KEY (user_id, entry_id)
 );
 
+-- Indexes for the hottest lookups (dashboards, stats, recommendations)
+CREATE INDEX IF NOT EXISTS idx_user_skills_skill ON user_skills(skill_id);
+CREATE INDEX IF NOT EXISTS idx_sessions_mentor ON sessions(mentor_id, status);
+CREATE INDEX IF NOT EXISTS idx_sessions_junior ON sessions(junior_id, status);
+CREATE INDEX IF NOT EXISTS idx_feedback_mentor ON feedback(mentor_id);
+CREATE INDEX IF NOT EXISTS idx_credits_mentor ON mentor_credits(mentor_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_applications_applicant ON applications(applicant_id);
+CREATE INDEX IF NOT EXISTS idx_applications_opp ON applications(opportunity_id, status);
+CREATE INDEX IF NOT EXISTS idx_opportunities_open ON opportunities(status, deadline);
+CREATE INDEX IF NOT EXISTS idx_questions_cat ON questions(category_id, status);
+CREATE INDEX IF NOT EXISTS idx_knowledge_author ON knowledge_entries(author_id);
+CREATE INDEX IF NOT EXISTS idx_helpful_entry ON knowledge_helpful(entry_id);
+
 CREATE TABLE IF NOT EXISTS admin_actions (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   admin_id INTEGER NOT NULL REFERENCES users(id),
@@ -251,6 +264,9 @@ export type Row = Record<string, any>;
 export class DB {
   readonly raw: DatabaseSync;
   private cache = new Map<string, ReturnType<DatabaseSync['prepare']>>();
+  /** Incremented on every write that changes rows; used to invalidate derived-data caches */
+  private version = 0;
+  private derived = new Map<string, { version: number; value: unknown }>();
 
   constructor(path: string) {
     if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
@@ -276,7 +292,21 @@ export class DB {
   }
   run(sql: string, ...params: SQLInputValue[]) {
     const r = this.stmt(sql).run(...params);
+    if (r.changes) this.version += 1;
     return { changes: Number(r.changes), id: Number(r.lastInsertRowid) };
+  }
+
+  /**
+   * Memoises an expensive read-model (knowledge graph, mentor candidates…) until the
+   * next write. Reads stay consistent because any INSERT/UPDATE/DELETE bumps the version.
+   */
+  memo<T>(key: string, compute: () => T): T {
+    const hit = this.derived.get(key);
+    if (hit && hit.version === this.version) return hit.value as T;
+    if (this.derived.size > 200) this.derived.clear(); // bound memory (per-viewer keys)
+    const value = compute();
+    this.derived.set(key, { version: this.version, value });
+    return value;
   }
   tx<T>(fn: () => T): T {
     this.raw.exec('BEGIN IMMEDIATE');
