@@ -195,12 +195,43 @@ CREATE INDEX IF NOT EXISTS idx_notif_user ON notifications(user_id, read);
 CREATE TABLE IF NOT EXISTS reports (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   reporter_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  target_type TEXT NOT NULL CHECK (target_type IN ('user','question','answer','opportunity','feedback')),
+  target_type TEXT NOT NULL CHECK (target_type IN ('user','question','answer','opportunity','feedback','knowledge')),
   target_id INTEGER NOT NULL,
   reason TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','resolved','dismissed')),
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   UNIQUE (reporter_id, target_type, target_id)
+);
+
+-- Knowledge graph: typed skill edges for experiences, knowledge entries and opportunities
+CREATE TABLE IF NOT EXISTS entity_skills (
+  entity_type TEXT NOT NULL CHECK (entity_type IN ('experience','knowledge','opportunity')),
+  entity_id INTEGER NOT NULL,
+  skill_id INTEGER NOT NULL REFERENCES skills(id) ON DELETE CASCADE,
+  PRIMARY KEY (entity_type, entity_id, skill_id)
+);
+CREATE INDEX IF NOT EXISTS idx_entity_skills_skill ON entity_skills(skill_id);
+
+-- Campus Knowledge Memory: preserved learnings from seniors and graduating batches
+CREATE TABLE IF NOT EXISTS knowledge_entries (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  author_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  type TEXT NOT NULL CHECK (type IN ('internship-experience','interview-tips','hackathon-learning','project-doc','resource','placement-experience')),
+  title TEXT NOT NULL,
+  body TEXT NOT NULL,
+  organization TEXT NOT NULL DEFAULT '',
+  batch_year INTEGER,
+  url TEXT NOT NULL DEFAULT '',
+  category_id INTEGER REFERENCES categories(id),
+  verified INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'published' CHECK (status IN ('published','hidden')),
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+CREATE INDEX IF NOT EXISTS idx_knowledge_type ON knowledge_entries(type, status);
+CREATE TABLE IF NOT EXISTS knowledge_helpful (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  entry_id INTEGER NOT NULL REFERENCES knowledge_entries(id) ON DELETE CASCADE,
+  PRIMARY KEY (user_id, entry_id)
 );
 
 CREATE TABLE IF NOT EXISTS admin_actions (
@@ -226,6 +257,9 @@ export class DB {
     this.raw = new DatabaseSync(path);
     this.raw.exec('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 3000;');
     this.raw.exec(SCHEMA);
+    // Additive migration for databases created before opportunity verification existed
+    const cols = this.raw.prepare('PRAGMA table_info(opportunities)').all() as { name: string }[];
+    if (!cols.some((c) => c.name === 'verified')) this.raw.exec('ALTER TABLE opportunities ADD COLUMN verified INTEGER NOT NULL DEFAULT 0');
   }
 
   private stmt(sql: string) {

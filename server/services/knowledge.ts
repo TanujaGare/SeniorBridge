@@ -274,3 +274,20 @@ export const GOAL_PATHS: GoalPath[] = [
 
 export const CAMPUS_TIMEZONE = 'Asia/Kolkata';
 export const CAMPUS_UTC_OFFSET = '+05:30';
+
+/** Portfolio project templates used by the Goal-to-Achievement Navigator */
+export const PROJECT_IDEAS: { title: string; skills: string[]; outcome: string }[] = [
+  { title: 'Placement statistics dashboard', skills: ['sql', 'excel', 'data visualization'], outcome: 'Shows you can turn raw data into decisions' },
+  { title: 'Exploratory analysis of a public dataset with pandas', skills: ['python', 'pandas', 'statistics', 'data visualization'], outcome: 'A notebook recruiters can read end to end' },
+  { title: 'Predict student course success (classification)', skills: ['python', 'machine learning', 'pandas', 'numpy'], outcome: 'An end-to-end ML pipeline with evaluation' },
+  { title: 'Image classifier deployed as an API', skills: ['deep learning', 'pytorch', 'tensorflow', 'computer vision', 'docker'], outcome: 'Demonstrates model training and deployment' },
+  { title: 'Campus Q&A chatbot over college notices', skills: ['nlp', 'python', 'rest api'], outcome: 'Practical NLP on local data' },
+  { title: 'Responsive portfolio + project showcase site', skills: ['html', 'css', 'javascript', 'react', 'typescript'], outcome: 'A live link for every application' },
+  { title: 'Authenticated REST API for a club management app', skills: ['node.js', 'rest api', 'sql', 'mongodb', 'git'], outcome: 'Backend design, auth and persistence' },
+  { title: 'Full-stack lost-and-found app for campus', skills: ['react', 'node.js', 'sql', 'git'], outcome: 'Ship a complete product used by real students' },
+  { title: '100-problem DSA tracker with patterns', skills: ['dsa', 'c++', 'java', 'python'], outcome: 'Structured interview preparation' },
+  { title: 'Containerised app with CI/CD to the cloud', skills: ['docker', 'aws', 'linux', 'git', 'kubernetes'], outcome: 'Real DevOps workflow experience' },
+  { title: 'Android attendance tracker', skills: ['android', 'kotlin', 'flutter', 'rest api'], outcome: 'A published mobile app' },
+  { title: 'Home-lab network security audit write-up', skills: ['linux', 'computer networks', 'cybersecurity'], outcome: 'Hands-on security evidence' },
+  { title: 'Figma redesign of a campus portal', skills: ['ui/ux'], outcome: 'Design thinking portfolio piece' },
+];

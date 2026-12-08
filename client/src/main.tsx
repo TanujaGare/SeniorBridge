@@ -10,7 +10,9 @@ import { Login, Register } from './pages/Auth';
 
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Match = lazy(() => import('./pages/Match'));
-const Growth = lazy(() => import('./pages/Growth'));
+const Navigator = lazy(() => import('./pages/Navigator'));
+const KnowledgeGraph = lazy(() => import('./pages/KnowledgeGraph'));
+const Memory = lazy(() => import('./pages/Memory'));
 const MentorDirectory = lazy(() => import('./pages/MentorDirectory'));
 const MentorDetail = lazy(() => import('./pages/MentorDetail'));
 const Requests = lazy(() => import('./pages/Requests'));
@@ -64,7 +66,10 @@ createRoot(document.getElementById('root')!).render(
             <Route element={<Guard><Layout /></Guard>}>
               <Route path="/dashboard" element={<Guard roles={JS}><Dashboard /></Guard>} />
               <Route path="/match" element={<Guard roles={J}><Match /></Guard>} />
-              <Route path="/growth" element={<Guard roles={J}><Growth /></Guard>} />
+              <Route path="/navigator" element={<Guard roles={J}><Navigator /></Guard>} />
+              <Route path="/growth" element={<Navigate to="/navigator" replace />} />
+              <Route path="/graph" element={<KnowledgeGraph />} />
+              <Route path="/memory" element={<Memory />} />
               <Route path="/mentors" element={<MentorDirectory />} />
               <Route path="/mentors/:id" element={<MentorDetail />} />
               <Route path="/requests" element={<Guard roles={JS}><Requests /></Guard>} />

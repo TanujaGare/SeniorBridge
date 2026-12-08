@@ -34,6 +34,28 @@ function Upcoming({ sessions, role }: { sessions: any[]; role: string }) {
   );
 }
 
+function RecommendedOpportunities() {
+  const { data } = useApi<{ goal: string | null; opportunities: any[] }>('/intel/opportunities/recommended');
+  if (!data) return null;
+  return (
+    <Card className="lg:col-span-2">
+      <h2 className="font-semibold text-navy-900">Opportunities picked for you{data.goal && <span className="font-normal text-slate-500"> · goal: {data.goal}</span>}</h2>
+      {data.opportunities.length === 0 ? <p className="mt-2 text-sm text-slate-600">No open opportunities right now.</p> : (
+        <ul className="mt-3 divide-y divide-slate-100">
+          {data.opportunities.slice(0, 3).map((o) => (
+            <li key={o.id} className="py-2.5 text-sm">
+              <p className="flex flex-wrap items-center gap-2 font-medium text-slate-800">{o.title} <Badge tone={o.eligible ? 'blue' : 'amber'}>{o.score}% fit</Badge>{o.verified && <Badge tone="green">Verified</Badge>}</p>
+              <p className="text-xs text-slate-600"><span className="font-medium text-accent-700">Why: </span>{o.reasons.slice(0, 2).join('; ')}</p>
+              {o.missingRequirements.length > 0 && <p className="text-xs text-amber-800">Missing: {o.missingRequirements.slice(0, 3).join(', ')}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+      <Link to="/opportunities" className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-brand-600">All opportunities <ArrowRight className="h-4 w-4" aria-hidden /></Link>
+    </Card>
+  );
+}
+
 export default function Dashboard() {
   const { user } = useAuth();
   const { data, error, loading } = useApi('/dashboard');
@@ -58,6 +80,7 @@ export default function Dashboard() {
           <Stat label="Opportunity applications" value={data.applications} icon={Briefcase} to="/opportunities" />
         </div>
         <div className="mt-6 grid gap-6 lg:grid-cols-2">
+          <RecommendedOpportunities />
           <Card className="bg-gradient-to-br from-navy-900 to-navy-800 !border-0 text-white">
             <Compass className="h-6 w-6 text-accent-100" aria-hidden />
             <h2 className="mt-3 text-lg font-semibold">Find your mentor</h2>
@@ -66,9 +89,9 @@ export default function Dashboard() {
           </Card>
           <Upcoming sessions={data.upcoming} role="junior" />
           <Card>
-            <h2 className="font-semibold text-navy-900">Not sure what to learn next?</h2>
-            <p className="mt-1 text-sm text-slate-600">The skill-gap planner compares your skills with your goal.</p>
-            <Link to="/growth" className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-brand-600">Open planner <ArrowRight className="h-4 w-4" aria-hidden /></Link>
+            <h2 className="font-semibold text-navy-900">Goal-to-Achievement Navigator</h2>
+            <p className="mt-1 text-sm text-slate-600">Pick a career goal and get a roadmap with campus knowledge, seniors, projects and opportunities, all explained.</p>
+            <Link to="/navigator" className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-brand-600">Open navigator <ArrowRight className="h-4 w-4" aria-hidden /></Link>
           </Card>
           <Card>
             <h2 className="font-semibold text-navy-900">Have a quick doubt?</h2>

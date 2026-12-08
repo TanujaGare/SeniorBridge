@@ -5,7 +5,7 @@ import { parseJson } from '../db.ts';
 import { BRANCHES, COMM_METHODS } from '../services/knowledge.ts';
 import { normalizeSkills } from '../services/parser.ts';
 import { COOKIE, HttpError, badRequest, conflict, idParam, notFound, requireAuth, requireRole, validate, wrap, categorySlug } from '../http.ts';
-import { getUserSkills, setMentorCategories, setUserSkills } from '../repo.ts';
+import { getUserSkills, setMentorCategories, setUserSkills, tagEntitySkills } from '../repo.ts';
 
 const skillList = z.array(z.string().trim().min(1).max(40)).max(30);
 
@@ -32,6 +32,7 @@ const experienceSchema = z.object({
   type: z.enum(['project', 'internship', 'hackathon', 'certification', 'achievement']),
   title: z.string().trim().min(2).max(100),
   description: z.string().trim().max(500).default(''),
+  skills: z.array(z.string().trim().min(1).max(40)).max(10).default([]),
 });
 
 const slotSchema = z.object({
@@ -91,8 +92,12 @@ export function profileRoutes() {
     const count = req.db.get('SELECT COUNT(*) AS n FROM mentor_experiences WHERE user_id = ?', req.user!.id)!.n;
     if (count >= 25) throw badRequest('You can list up to 25 portfolio entries');
     // New entries always start unverified; only admins can verify
-    const { id } = req.db.run('INSERT INTO mentor_experiences (user_id, type, title, description) VALUES (?, ?, ?, ?)',
-      req.user!.id, b.type, b.title, b.description);
+    const id = req.db.tx(() => {
+      const { id } = req.db.run('INSERT INTO mentor_experiences (user_id, type, title, description) VALUES (?, ?, ?, ?)',
+        req.user!.id, b.type, b.title, b.description);
+      tagEntitySkills(req.db, 'experience', id, b.skills, `${b.title} ${b.description}`); // knowledge-graph edges
+      return id;
+    });
     res.status(201).json({ id });
   });
 

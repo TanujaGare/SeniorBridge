@@ -79,7 +79,7 @@ export function dashboardRoutes() {
     const upcoming = db.all(`SELECT s.id, s.starts_at, s.duration_min, r.title, m.name AS mentor_name, j.name AS junior_name
                              FROM sessions s JOIN mentorship_requests r ON r.id = s.request_id
                              JOIN users m ON m.id = s.mentor_id JOIN users j ON j.id = s.junior_id
-                             WHERE (s.mentor_id = ? OR s.junior_id = ?) AND s.status = 'scheduled' ORDER BY s.starts_at LIMIT 5`, uid, uid);
+                             WHERE (s.mentor_id = ? OR s.junior_id = ?) AND s.status = 'scheduled' AND s.starts_at > ? ORDER BY s.starts_at LIMIT 5`, uid, uid, new Date().toISOString());
     const toConfirm = db.get(`SELECT COUNT(*) AS n FROM sessions WHERE status = 'scheduled' AND starts_at <= ? AND
                               ((mentor_id = ? AND mentor_confirmed = 0) OR (junior_id = ? AND junior_confirmed = 0))`,
       new Date().toISOString(), uid, uid)!.n;
@@ -223,7 +223,7 @@ export function adminRoutes() {
       const q: Record<string, string> = {
         question: 'SELECT title AS t FROM questions WHERE id = ?', answer: 'SELECT body AS t FROM answers WHERE id = ?',
         opportunity: 'SELECT title AS t FROM opportunities WHERE id = ?', user: 'SELECT name AS t FROM users WHERE id = ?',
-        feedback: 'SELECT comment AS t FROM feedback WHERE id = ?',
+        feedback: 'SELECT comment AS t FROM feedback WHERE id = ?', knowledge: 'SELECT title AS t FROM knowledge_entries WHERE id = ?',
       };
       return String(req.db.get(q[type], id)?.t ?? '(deleted)').slice(0, 160);
     };
@@ -244,7 +244,7 @@ export function adminRoutes() {
         const hide: Record<string, string> = {
           question: `UPDATE questions SET status = 'hidden' WHERE id = ?`, answer: 'UPDATE answers SET hidden = 1 WHERE id = ?',
           opportunity: `UPDATE opportunities SET status = 'hidden' WHERE id = ?`, user: `UPDATE users SET status = 'suspended' WHERE id = ? AND role <> 'admin'`,
-          feedback: `UPDATE feedback SET comment = '[removed by moderator]' WHERE id = ?`,
+          feedback: `UPDATE feedback SET comment = '[removed by moderator]' WHERE id = ?`, knowledge: `UPDATE knowledge_entries SET status = 'hidden' WHERE id = ?`,
         };
         req.db.run(hide[rep.target_type], rep.target_id);
       }

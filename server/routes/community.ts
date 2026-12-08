@@ -6,7 +6,7 @@ import { scoreOpportunity } from '../services/insights.ts';
 import { normalizeSkills } from '../services/parser.ts';
 import { campusDate, isValidDate } from '../services/time.ts';
 import { badRequest, categorySlug, conflict, forbidden, idParam, notFound, rateLimit, requireAuth, requireRole, validate } from '../http.ts';
-import { categoryId, notify, studentContext } from '../repo.ts';
+import { categoryId, notify, studentContext, tagEntitySkills } from '../repo.ts';
 
 // Basic abuse filter; real deployments would plug in a moderation service
 const BLOCKED_TERMS = ['idiot', 'stupid', 'fuck', 'shit', 'bitch', 'bastard', 'chutiya', 'madarchod', 'bhenchod'];
@@ -131,11 +131,11 @@ export function questionRoutes() {
 // ------------------------------------------------------------------- reports
 
 const reportSchema = z.object({
-  targetType: z.enum(['user', 'question', 'answer', 'opportunity', 'feedback']),
+  targetType: z.enum(['user', 'question', 'answer', 'opportunity', 'feedback', 'knowledge']),
   targetId: z.coerce.number().int().positive(),
   reason: z.string().trim().min(5, 'please explain briefly').max(500),
 });
-const TARGET_TABLE = { user: 'users', question: 'questions', answer: 'answers', opportunity: 'opportunities', feedback: 'feedback' } as const;
+const TARGET_TABLE = { user: 'users', question: 'questions', answer: 'answers', opportunity: 'opportunities', feedback: 'feedback', knowledge: 'knowledge_entries' } as const;
 
 export function reportRoutes() {
   const r = Router();
@@ -154,7 +154,7 @@ export function reportRoutes() {
 
 // ------------------------------------------------------------- opportunities
 
-export const OPPORTUNITY_TYPES = ['hackathon-team', 'project', 'open-source', 'community', 'learning-group', 'workshop', 'internship-prep', 'research'] as const;
+export const OPPORTUNITY_TYPES = ['internship', 'hackathon', 'hackathon-team', 'project', 'open-source', 'community', 'learning-group', 'workshop', 'internship-prep', 'research'] as const;
 
 const opportunitySchema = z.object({
   type: z.enum(OPPORTUNITY_TYPES),
@@ -171,7 +171,7 @@ function presentOpportunity(o: Row) {
   return {
     id: o.id, type: o.type, title: o.title, description: o.description, skills: parseJson<string[]>(o.skills, []),
     positions: o.positions, accepted: o.accepted ?? 0, applicants: o.applicants ?? 0, branchPref: o.branch_pref, minYear: o.min_year,
-    deadline: o.deadline, status: o.status, createdAt: o.created_at, owner: { id: o.owner_id, name: o.owner_name },
+    deadline: o.deadline, status: o.status, verified: !!o.verified, createdAt: o.created_at, owner: { id: o.owner_id, name: o.owner_name },
   };
 }
 
@@ -237,9 +237,13 @@ export function opportunityRoutes() {
     const b = validate(opportunitySchema, req.body);
     guardContent(b.title, b.description);
     if (b.deadline < campusDate()) throw badRequest('deadline: must be today or later');
-    const { id } = req.db.run(`INSERT INTO opportunities (owner_id, type, title, description, skills, positions, branch_pref, min_year, deadline)
-                               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, req.user!.id, b.type, b.title, b.description,
-      JSON.stringify(normalizeSkills(b.skills)), b.positions, b.branchPref, b.minYear, b.deadline);
+    const id = req.db.tx(() => {
+      const { id } = req.db.run(`INSERT INTO opportunities (owner_id, type, title, description, skills, positions, branch_pref, min_year, deadline)
+                                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, req.user!.id, b.type, b.title, b.description,
+        JSON.stringify(normalizeSkills(b.skills)), b.positions, b.branchPref, b.minYear, b.deadline);
+      tagEntitySkills(req.db, 'opportunity', id, b.skills, `${b.title} ${b.description}`);
+      return id;
+    });
     res.status(201).json({ id });
   });
 

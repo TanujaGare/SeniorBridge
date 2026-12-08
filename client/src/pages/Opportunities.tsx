@@ -4,7 +4,7 @@ import { Briefcase } from 'lucide-react';
 import { post, useApi } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { fmtDate, titleCase } from '../lib/format';
-import { Alert, Badge, Button, Card, Empty, Field, Input, Modal, PageHeader, ScoreRing, Select, SkillChips, Spinner, StatusBadge, Textarea, useAction } from '../components/ui';
+import { Alert, Badge, Button, Card, Empty, Field, Input, Modal, PageHeader, ScoreRing, Select, SkillChips, Spinner, StatusBadge, Textarea, VerifiedBadge, useAction } from '../components/ui';
 import { ReportButton } from './MentorDetail';
 
 function ApplyModal({ opp, onClose, onDone }: { opp: any; onClose: () => void; onDone: () => void }) {
@@ -37,7 +37,7 @@ export default function Opportunities() {
     <>
       <PageHeader title="Opportunities hub" subtitle={isJunior ? 'Hackathon teams, projects and learning groups posted by seniors, ranked by how well they fit your skills.' : 'Recruit collaborators and build communities.'}
         actions={!isJunior && <Link to="/opportunities/manage" className="rounded-lg bg-navy-900 px-4 py-2 text-sm font-medium text-white">Post & manage</Link>} />
-      <p className="mb-4 text-xs text-slate-500">Student-run, unpaid collaboration opportunities only. This is not a job marketplace.</p>
+      <p className="mb-4 text-xs text-slate-500">Campus opportunities posted by seniors and the T&P cell. “Verified by campus” means an administrator reviewed the posting; unverified posts are student-run.</p>
       <div className="mb-6 grid gap-4 sm:grid-cols-2">
         <Field label="Type">{(id) => <Select id={id} value={type} onChange={(e) => setType(e.target.value)}><option value="">All types</option>{meta?.opportunityTypes.map((t) => <option key={t} value={t}>{titleCase(t)}</option>)}</Select>}</Field>
         <Field label="Skill or keyword">{(id) => <Input id={id} value={skill} onChange={(e) => setSkill(e.target.value)} placeholder="e.g. python" />}</Field>
@@ -55,12 +55,14 @@ export default function Opportunities() {
                       <h2 className="text-lg font-semibold text-navy-900">{o.title}</h2>
                       <Badge tone="purple">{titleCase(o.type)}</Badge>
                       {o.match && !o.match.eligible && <Badge tone="amber">Not eligible</Badge>}
+                      {o.verified ? <VerifiedBadge label="Verified by campus" /> : <Badge>Unverified</Badge>}
                     </div>
                     <p className="text-sm text-slate-600">by {o.owner.name} · deadline {fmtDate(o.deadline)} · {o.positions - o.accepted} of {o.positions} position(s) open
                       {o.branchPref && ` · prefers ${o.branchPref}`}{o.minYear && ` · year ${o.minYear}+`}</p>
                     <p className="mt-2 text-sm text-slate-700">{o.description}</p>
                     <div className="mt-3"><SkillChips skills={o.skills} highlight={o.match?.matchedSkills ?? []} /></div>
-                    {o.match?.reasons.length > 0 && <ul className="mt-2 text-xs text-slate-600">{o.match.reasons.map((r: string) => <li key={r}>• {r}</li>)}</ul>}
+                    {o.match?.reasons.length > 0 && <p className="mt-2 text-xs text-slate-600"><span className="font-medium text-accent-700">Why it matches: </span>{o.match.reasons.join('; ')}</p>}
+                    {o.match?.missingRequirements.length > 0 && <p className="mt-1 text-xs text-amber-800"><span className="font-medium">Missing requirements: </span>{o.match.missingRequirements.join(', ')}</p>}
                     <div className="mt-2"><ReportButton targetType="opportunity" targetId={o.id} /></div>
                   </div>
                   <div className="shrink-0">

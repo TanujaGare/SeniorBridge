@@ -11,6 +11,7 @@ import { insightRoutes, mentorRoutes } from './routes/mentors.ts';
 import { feedbackRoutes, requestRoutes, sessionRoutes } from './routes/requests.ts';
 import { opportunityRoutes, questionRoutes, reportRoutes } from './routes/community.ts';
 import { adminRoutes, dashboardRoutes, metaRoutes, notificationRoutes, rewardRoutes } from './routes/platform.ts';
+import { intelligenceRoutes } from './routes/intelligence.ts';
 
 export function createApp(db: DB, opts: { staticDir?: string } = {}) {
   const app = express();
@@ -56,6 +57,7 @@ export function createApp(db: DB, opts: { staticDir?: string } = {}) {
   app.use('/api/rewards', rewardRoutes());
   app.use('/api/dashboard', dashboardRoutes());
   app.use('/api/admin', adminRoutes());
+  app.use('/api/intel', intelligenceRoutes());
   app.use('/api', (_req, _res, next) => next(new HttpError(404, 'API route not found')));
 
   // Serve the built React app (single deployable service)

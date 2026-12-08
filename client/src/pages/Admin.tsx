@@ -4,7 +4,40 @@ import { post, useApi } from '../lib/api';
 import { fmtDate, timeAgo, titleCase, yearLabel } from '../lib/format';
 import { Alert, Badge, Button, Card, Empty, Input, Modal, PageHeader, Select, Spinner, StatusBadge, VerifiedBadge, useAction } from '../components/ui';
 
-const TABS = ['overview', 'users', 'moderation', 'monitor', 'categories', 'audit log'] as const;
+const TABS = ['overview', 'verification', 'users', 'moderation', 'monitor', 'categories', 'audit log'] as const;
+
+/** Verified vs unverified: only items reviewed here get a "Verified" badge across the platform */
+function Verification() {
+  const { data, error, loading, reload } = useApi('/intel/admin/verification');
+  const action = useAction();
+  const toggle = (kind: string, id: number, verified: boolean) => action.run(async () => { await post('/intel/admin/verify', { kind, id, verified }); await reload(); });
+  if (loading) return <Spinner />;
+  if (error || !data) return <Alert>{error}</Alert>;
+  const List = ({ title, kind, rows, by }: { title: string; kind: string; rows: any[]; by: string }) => (
+    <Card>
+      <h2 className="font-semibold text-navy-900">{title}</h2>
+      <p className="text-xs text-slate-600">{rows.filter((r) => !r.verified).length} awaiting review</p>
+      <ul className="mt-3 divide-y divide-slate-100">
+        {rows.map((r) => (
+          <li key={r.id} className="flex items-center justify-between gap-2 py-2 text-sm">
+            <span className="min-w-0"><span className="font-medium">{r.title}</span> <span className="text-xs text-slate-500">· {titleCase(r.type)} · {r[by]}</span></span>
+            <span className="flex shrink-0 items-center gap-2">
+              {r.verified ? <VerifiedBadge /> : <Badge>Unverified</Badge>}
+              <Button size="sm" variant={r.verified ? 'ghost' : 'secondary'} loading={action.busy} onClick={() => toggle(kind, r.id, !r.verified)}>{r.verified ? 'Unverify' : 'Verify'}</Button>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+  return (
+    <div className="space-y-6">
+      <Alert>{action.error}</Alert>
+      <List title="Campus Memory entries" kind="knowledge" rows={data.knowledge} by="author" />
+      <List title="Opportunities" kind="opportunity" rows={data.opportunities} by="owner" />
+    </div>
+  );
+}
 
 function Overview() {
   const { data, error, loading } = useApi('/admin/analytics');
@@ -248,6 +281,7 @@ export default function Admin() {
       </div>
       <div role="tabpanel">
         {tab === 'overview' && <Overview />}
+        {tab === 'verification' && <Verification />}
         {tab === 'users' && <Users />}
         {tab === 'moderation' && <Moderation />}
         {tab === 'monitor' && <Monitor />}

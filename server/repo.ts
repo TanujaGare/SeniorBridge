@@ -1,7 +1,7 @@
 import { parseJson, type DB, type Row } from './db.ts';
 import { notFound } from './http.ts';
 import type { MentorCandidate, MentorExperience } from './services/matching.ts';
-import { normalizeSkills } from './services/parser.ts';
+import { normalizeSkills, parseRequirement } from './services/parser.ts';
 import type { MentorStats } from './services/rewards.ts';
 
 export function setUserSkills(db: DB, userId: number, skills: string[]) {
@@ -119,4 +119,28 @@ export function studentContext(db: DB, userId: number) {
     skills: getUserSkills(db, userId),
     interests: parseJson<string[]>(u.interests, []),
   };
+}
+
+/**
+ * Knowledge-graph edges: links an experience / knowledge entry / opportunity to
+ * skills (explicit tags + skills detected in its text). Re-run on every write so
+ * the graph always reflects current data.
+ */
+export function tagEntitySkills(db: DB, type: 'experience' | 'knowledge' | 'opportunity', id: number, explicit: string[], text: string) {
+  db.run('DELETE FROM entity_skills WHERE entity_type = ? AND entity_id = ?', type, id);
+  const skills = normalizeSkills([...explicit, ...parseRequirement(text).skills]).slice(0, 20);
+  for (const name of skills) {
+    db.run('INSERT OR IGNORE INTO skills (name) VALUES (?)', name);
+    db.run(`INSERT OR IGNORE INTO entity_skills (entity_type, entity_id, skill_id) SELECT ?, ?, id FROM skills WHERE name = ?`, type, id, name);
+  }
+  return skills;
+}
+
+export function entitySkills(db: DB, type: string): Map<number, string[]> {
+  const out = new Map<number, string[]>();
+  for (const r of db.all<{ entity_id: number; name: string }>(
+    'SELECT es.entity_id, s.name FROM entity_skills es JOIN skills s ON s.id = es.skill_id WHERE es.entity_type = ?', type)) {
+    out.set(r.entity_id, [...(out.get(r.entity_id) ?? []), r.name]);
+  }
+  return out;
 }

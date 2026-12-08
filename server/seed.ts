@@ -4,7 +4,7 @@ import type { DB } from './db.ts';
 import { CATEGORIES } from './services/knowledge.ts';
 import { creditsFor } from './services/rewards.ts';
 import { addDays, campusDate } from './services/time.ts';
-import { categoryId, setMentorCategories, setUserSkills } from './repo.ts';
+import { categoryId, setMentorCategories, setUserSkills, tagEntitySkills } from './repo.ts';
 import { DEMO_ACCOUNTS } from './routes/auth.ts';
 
 /**
@@ -141,6 +141,17 @@ const SENIORS: SeedSenior[] = [
   },
 ];
 
+// Graduated alumna: no longer mentoring, but her knowledge stays in Campus Memory
+SENIORS.push({
+  email: 'neha.kapoor@seniorbridge.demo', name: 'Neha Kapoor', branch: 'CSE', year: 5, available: false, verified: true,
+  bio: 'Batch of 2025 alumna, now a data analyst at a fintech company. Sharing what I learned for future batches.',
+  headline: 'Alumni 2025 · Data Analyst at a fintech',
+  skills: ['sql', 'excel', 'python', 'pandas', 'statistics', 'data visualization'],
+  categories: ['data-science', 'placements'],
+  experiences: [['internship', 'Data Analyst Intern, fintech company', 'SQL, Excel and Power BI reporting on transaction data.', true]],
+  comm: ['chat'], slots: [],
+});
+
 const JUNIORS = [
   { email: DEMO_ACCOUNTS.junior, name: 'Riya Sharma', branch: 'CSE', year: 2, goal: 'Machine learning internship',
     skills: ['python', 'html', 'git'], interests: ['machine learning', 'hackathons'],
@@ -269,7 +280,35 @@ export function seedIfEmpty(db: DB) {
     opp(SN, 'learning-group', 'Weekend React study group', 'Six-week study group building a project together every weekend. Beginners welcome.', ['html', 'css', 'javascript', 'react'], 10, 9, null, 1);
     opp(RD, 'internship-prep', 'DSA interview prep circle (2nd/3rd year)', 'Weekly timed DSA contests and mock interviews ahead of internship season.', ['dsa', 'c++', 'java'], 8, 2, null, 2);
     opp(IG, 'research', 'Research assistant: medical image classification', 'Help with dataset preparation and baseline models for a student research paper.', ['python', 'deep learning', 'pytorch'], 1, 14, 'AI&DS', 3);
+    const o6 = opp(DEMO_ACCOUNTS.admin, 'internship', 'Summer internship: campus AI lab (faculty-approved)', 'Eight-week unpaid research internship in the college AI lab. Work on data cleaning and baseline machine learning models with python and pandas.', ['python', 'pandas', 'machine learning', 'statistics'], 3, 12, null, 2);
+    const o7 = opp(DEMO_ACCOUNTS.admin, 'workshop', 'SQL & Power BI hands-on workshop (T&P cell)', 'Two-day workshop by the training and placement cell covering SQL joins, Excel and Power BI dashboards for analytics roles.', ['sql', 'excel', 'data visualization'], 40, 5);
+    opp(KM, 'hackathon', 'Inter-college 24h hackathon: team registrations', 'Register as a team for the 24-hour hackathon. Web and app tracks. Mentors from SeniorBridge will help during the event.', ['git', 'javascript', 'react'], 20, 8);
+    for (const id of [o6, o7]) db.run('UPDATE opportunities SET verified = 1 WHERE id = ?', id);
     db.run(`INSERT INTO applications (opportunity_id, applicant_id, message) VALUES (?, ?, ?)`, o1, ids[TM], 'I know Python and SQL and want to learn ML in a real project.');
+
+    // Campus Knowledge Memory (sample entries; "verified" ones were reviewed by the demo admin)
+    const NK = 'neha.kapoor@seniorbridge.demo', AR = 'ananya.rao@seniorbridge.demo', VS = 'vikram.shinde@seniorbridge.demo';
+    const know = (author: string, type: string, title: string, body: string, org: string, batch: number | null, slug: string | null, skills: string[], verified = false, helpfulBy: string[] = []) => {
+      const id = db.run(`INSERT INTO knowledge_entries (author_id, type, title, body, organization, batch_year, category_id, verified)
+                         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, ids[author], type, title, body, org, batch, slug ? cat(slug) : null, verified ? 1 : 0).id;
+      tagEntitySkills(db, 'knowledge', id, skills, `${title} ${body}`);
+      for (const h of helpfulBy) db.run('INSERT INTO knowledge_helpful (user_id, entry_id) VALUES (?, ?)', ids[h], id);
+    };
+    know(NK, 'internship-experience', 'How I got a data analyst internship at a fintech (batch 2025)', 'Applied through LinkedIn referrals. Round 1 was an online SQL test (joins, GROUP BY, window functions). Round 2 was an Excel case study on transaction data. Round 3 asked me to explain a Power BI dashboard from my portfolio. My advice: build two dashboards on public datasets and practise explaining the business insight, not only the chart.', 'Fintech company', 2025, 'data-science', ['sql', 'excel', 'data visualization', 'statistics'], true, [TM, R]);
+    know(NK, 'interview-tips', 'Data analyst interviews: the SQL questions that keep coming up', 'Second highest salary, running totals with window functions, customers with no orders (LEFT JOIN + IS NULL), month-over-month growth, de-duplicating rows, top N per group. Practise writing them by hand. Interviewers also ask basic statistics: mean vs median, outliers, and what a p-value means.', '', 2025, 'placements', ['sql', 'statistics'], true, [TM]);
+    know(PJ, 'resource', 'Free resources to learn SQL, Excel and Power BI', 'SQL: practise on free online SQL sandboxes and LeetCode database problems. Excel: pivot tables and XLOOKUP. Power BI: the official Microsoft Learn path is free. Do one end-to-end dashboard project per tool.', '', 2027, 'data-science', ['sql', 'excel', 'data visualization'], false, [TM]);
+    know(A, 'internship-experience', 'Data science internship at a Pune analytics startup: what they asked', 'Interview had a take-home churn prediction task in python with pandas and scikit-learn, then a discussion on feature engineering and evaluation metrics (precision vs recall). During the internship I used SQL daily. Learn pandas well before applying.', 'Pune analytics startup', 2026, 'internships', ['python', 'pandas', 'machine learning', 'sql'], true, [R, SK]);
+    know(A, 'hackathon-learning', 'SIH finalist: picking the problem statement and pitching', 'Pick a problem where you can demo something working in 36 hours. Divide roles early: ML, backend, frontend, pitch. Judges loved a live demo plus one slide with impact numbers. Keep the ML model simple and explainable.', 'Smart India Hackathon', 2026, 'hackathons', ['machine learning', 'python', 'git'], false, [OJ, R]);
+    know(RD, 'interview-tips', 'Product-company SDE interviews: my 6-month DSA plan', 'Months 1-2: arrays, strings, hashing, two pointers. Months 3-4: trees, graphs, DP patterns. Month 5: mock interviews with seniors. Month 6: revise and do company-tagged questions. Use C++ or Java consistently. Also revise DBMS, OS and computer networks basics.', 'Product-based company', 2026, 'placements', ['dsa', 'c++', 'java', 'computer networks', 'system design'], true, [SK]);
+    know(SN, 'placement-experience', 'Frontend internship interview: React rounds explained', 'Round 1: JavaScript fundamentals (closures, promises, event loop). Round 2: build a small React component with state and API calls live. Round 3: discussion on my portfolio projects and TypeScript. Having a deployed portfolio helped a lot.', 'SaaS product company', 2026, 'web-development', ['javascript', 'react', 'typescript', 'html', 'css'], false, [OJ]);
+    know(KM, 'hackathon-learning', 'What we learned winning a Devfolio track prize', 'Use a boring, reliable stack (Node.js + MongoDB) and spend saved time on the demo. Deploy early. Write a clear README. Git branches per feature avoided merge chaos at 3 AM.', 'Devfolio hackathon', 2027, 'hackathons', ['node.js', 'mongodb', 'git', 'rest api'], false);
+    know(IG, 'project-doc', 'Medical X-ray classification: project write-up and dataset tips', 'Used a public chest X-ray dataset, transfer learning with ResNet in PyTorch, and careful train/validation splits by patient to avoid leakage. Document your preprocessing and report per-class recall, not only accuracy.', 'IIT summer programme', 2026, 'ai-ml', ['pytorch', 'deep learning', 'computer vision', 'python'], true);
+    know(AR, 'resource', 'GATE ECE preparation timeline that worked for me', 'Start in third year with standard textbooks, previous year papers from month 4, and weekly full-length mocks in the last 3 months. Keep a formula notebook.', '', 2026, 'higher-studies', ['matlab'], false);
+    know(VS, 'internship-experience', 'Core mechanical internship: CAD round and what to carry', 'The automotive supplier gave a 45-minute AutoCAD modelling test and asked about manufacturing processes. Carry printed drawings of your SAE BAJA work. Core companies value hands-on team projects.', 'Automotive supplier', 2026, 'internships', ['autocad'], false);
+
+    // Knowledge-graph edges for every experience and opportunity
+    for (const e of db.all('SELECT id, title, description FROM mentor_experiences')) tagEntitySkills(db, 'experience', e.id, [], `${e.title} ${e.description}`);
+    for (const o of db.all('SELECT id, title, description, skills FROM opportunities')) tagEntitySkills(db, 'opportunity', o.id, JSON.parse(o.skills), `${o.title} ${o.description}`);
 
     // An open report for the admin moderation demo
     db.run('INSERT INTO reports (reporter_id, target_type, target_id, reason) VALUES (?, ?, ?, ?)', ids[TM], 'question', q1, 'Sample report: please check whether this belongs in academics.');

@@ -1,15 +1,17 @@
 import { Link } from 'react-router-dom';
-import { Award, Briefcase, CalendarClock, Compass, EyeOff, ShieldCheck, Target } from 'lucide-react';
+import { Award, BookOpen, Briefcase, CalendarClock, Compass, EyeOff, Network, ShieldCheck, Target } from 'lucide-react';
 import { Logo } from '../components/Layout';
 import { DemoButtons } from './Auth';
 import { useAuth } from '../lib/auth';
 
 const FEATURES = [
+  { icon: Network, title: 'Campus Knowledge Graph', text: 'Students, skills, projects, internships, hackathons, campus knowledge and opportunities connected through real database relationships. Explore any node and see the path that links it to you.' },
+  { icon: Target, title: 'Goal-to-Achievement Navigator', text: 'Enter a goal like “data analyst internship”. Get your skill gaps, a step-by-step roadmap, recommended projects, seniors who have used each skill, and matching opportunities.' },
+  { icon: Briefcase, title: 'Opportunity Intelligence', text: 'Hackathons, internships, workshops and collaborations ranked by your skills, interests, year and eligibility, with the reasons and the requirements you are still missing.' },
+  { icon: BookOpen, title: 'Campus Knowledge Memory', text: 'Internship experiences, interview tips, hackathon learnings and project docs preserved from graduating batches. Searchable, with verified and unverified entries clearly marked.' },
   { icon: Compass, title: 'Explainable mentor matching', text: 'Describe your need in plain words. A transparent weighted algorithm ranks seniors by skills, experience, branch and availability, and shows why.' },
-  { icon: Target, title: 'Skill-gap planner', text: 'Compare your current skills with a career goal and see exactly what to learn next, then find seniors who know it.' },
   { icon: EyeOff, title: 'Anonymous questions', text: 'Ask "basic" doubts without revealing who you are. Questions are routed to seniors who guide in that area.' },
   { icon: CalendarClock, title: 'Structured sessions', text: 'Book real availability slots with double-booking protection. Both sides confirm completion.' },
-  { icon: Briefcase, title: 'Opportunity hub', text: 'Hackathon teams, open-source, study groups and research, ranked by how well they fit your skills.' },
   { icon: Award, title: 'Recognition for seniors', text: 'Credits, levels and badges earned only from confirmed sessions and genuine feedback.' },
 ];
 
@@ -29,11 +31,11 @@ export default function Landing() {
       <main>
         <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 pt-8 sm:px-6 lg:grid-cols-2 lg:pt-16">
           <div>
-            <p className="mb-4 inline-flex rounded-full bg-accent-50 px-3 py-1 text-xs font-medium text-accent-700">Campus vertical · Intelligent mentorship ecosystem</p>
+            <p className="mb-4 inline-flex rounded-full bg-accent-50 px-3 py-1 text-xs font-medium text-accent-700">Campus vertical · Campus Intelligence Network</p>
             <h1 className="text-4xl font-bold tracking-tight text-navy-900 sm:text-5xl">Find the right senior.<br />Get the right guidance.<br /><span className="text-brand-600">Grow together.</span></h1>
             <p className="mt-5 max-w-xl text-lg text-slate-600">
-              Hundreds of experienced seniors, scattered across WhatsApp groups and clubs. SeniorBridge connects juniors with the seniors who have
-              <em> actually done</em> what they want to learn, and rewards seniors for helping.
+              Campus knowledge is scattered across WhatsApp groups and lost when every batch graduates. SeniorBridge turns it into a connected
+              intelligence network that helps students <em>discover knowledge</em>, <em>build the right skills</em> and <em>find opportunities</em>, guided by seniors who have done it before.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link to="/register" className="rounded-lg bg-navy-900 px-5 py-3 text-sm font-semibold text-white hover:bg-navy-800">Create a free account</Link>
@@ -59,8 +61,8 @@ export default function Landing() {
 
         <section aria-labelledby="features" className="bg-white py-16">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <h2 id="features" className="text-2xl font-semibold text-navy-900">One platform, both sides benefit</h2>
-            <p className="mt-2 max-w-2xl text-slate-600">Juniors gain knowledge and direction. Seniors gain recognition, experience, opportunities and professional growth.</p>
+            <h2 id="features" className="text-2xl font-semibold text-navy-900">Connected intelligence engines, not just a mentor directory</h2>
+            <p className="mt-2 max-w-2xl text-slate-600">Pick a career goal and every engine works together: skill gaps → roadmap → campus knowledge → seniors found through the graph → opportunities. Each recommendation explains why it was made.</p>
             <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {FEATURES.map(({ icon: Icon, title, text }) => (
                 <article key={title} className="rounded-2xl border border-slate-200 p-5">

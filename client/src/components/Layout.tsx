@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Award, Bell, Briefcase, CalendarClock, Compass, GraduationCap, Inbox, LayoutDashboard, LogOut, Menu, MessageCircleQuestion,
+  Award, Bell, BookOpen, Briefcase, Network, CalendarClock, Compass, GraduationCap, Inbox, LayoutDashboard, LogOut, Menu, MessageCircleQuestion,
   Settings, Shield, Target, User as UserIcon, X,
 } from 'lucide-react';
 import { useAuth, type Role } from '../lib/auth';
@@ -11,8 +11,10 @@ interface NavItem { to: string; label: string; icon: typeof Bell; roles: Role[] 
 const NAV: NavItem[] = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['junior', 'senior'] },
   { to: '/admin', label: 'Admin console', icon: Shield, roles: ['admin'] },
+  { to: '/navigator', label: 'Goal Navigator', icon: Target, roles: ['junior'] },
+  { to: '/graph', label: 'Knowledge Graph', icon: Network, roles: ['junior', 'senior', 'admin'] },
+  { to: '/memory', label: 'Campus Memory', icon: BookOpen, roles: ['junior', 'senior', 'admin'] },
   { to: '/match', label: 'Find mentors', icon: Compass, roles: ['junior'] },
-  { to: '/growth', label: 'Skill-gap planner', icon: Target, roles: ['junior'] },
   { to: '/mentors', label: 'Mentor directory', icon: GraduationCap, roles: ['senior', 'admin'] },
   { to: '/requests', label: 'Requests', icon: Inbox, roles: ['junior', 'senior'] },
   { to: '/sessions', label: 'Sessions', icon: CalendarClock, roles: ['junior', 'senior'] },
@@ -27,7 +29,7 @@ const NAV: NavItem[] = [
 export const Logo = ({ light }: { light?: boolean }) => (
   <span className={`flex items-center gap-2 text-lg font-semibold tracking-tight ${light ? 'text-white' : 'text-navy-900'}`}>
     <svg viewBox="0 0 32 32" className="h-8 w-8" aria-hidden><rect width="32" height="32" rx="8" fill={light ? '#26386f' : '#0f1b3d'} /><path d="M6 21c3-6 7-9 10-9s7 3 10 9" stroke="#8ea8ff" strokeWidth="3" fill="none" strokeLinecap="round" /><circle cx="16" cy="12" r="3" fill="#b9a6ff" /></svg>
-    SeniorBridge
+    <span>SeniorBridge<span className={`block text-[10px] font-medium uppercase tracking-wider ${light ? 'text-slate-400' : 'text-slate-500'}`}>Campus Intelligence Network</span></span>
   </span>
 );
 

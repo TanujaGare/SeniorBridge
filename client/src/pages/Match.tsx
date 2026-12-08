@@ -100,7 +100,7 @@ export default function Match() {
           {result.skillGap && result.skillGap.missing.length > 0 && (
             <Alert kind="info">
               For your goal <strong>{result.skillGap.goal.label}</strong> you are {result.skillGap.coverage}% ready. Missing: {result.skillGap.missing.map((m: any) => m.skill).join(', ')}.{' '}
-              <Link to="/growth" className="underline">See your full skill-gap plan</Link>
+              <Link to="/navigator" className="underline">Open your Goal Navigator</Link>
             </Alert>
           )}
 
