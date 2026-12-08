@@ -85,7 +85,7 @@ function rankOpportunitiesFor(db: DB, ctx: ReturnType<typeof studentContext>, fo
     if (ctx.interests.some((i) => o.type.includes(i.replace(/s$/, '')))) reasons.push(`Matches your interest in ${o.type.replace('-', ' ')}`);
     return {
       id: o.id, title: o.title, type: o.type, deadline: o.deadline, owner: o.owner_name, verified: !!o.verified, skills,
-      myApplication: o.my_application, score: Math.min(100, m.score + (m.eligible ? 8 * teaches.length : 0)),
+      myApplication: o.my_application, score: Math.min(100, m.score + (m.eligible ? 12 * teaches.length : 0)), // goal relevance: +12 per gap skill practised
       eligible: m.eligible, reasons, missingRequirements: m.missingRequirements, teaches,
     };
   }).sort((a, b) => Number(b.eligible) - Number(a.eligible) || b.score - a.score);
