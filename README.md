@@ -177,7 +177,7 @@ SQLite database file (auto-created and seeded on first start)
 
 - Strict TypeScript end to end. Client response types for the intelligence APIs come from the server engines through type-only imports (`client/src/lib/types.ts`), so the two sides can't drift apart.
 - The business logic lives in pure, unit-tested services. Routes only validate (zod), authorise and delegate.
-- **CI** (`.github/workflows/ci.yml`) runs a dependency audit (fails on any high-severity advisory), typecheck, the 46 tests with coverage, and a production build on every push. Dependabot keeps dependencies and actions patched.
+- **CI** (`.github/workflows/ci.yml`) runs a dependency audit (fails on any high-severity advisory), typecheck, the 46 tests with coverage, and a production build on every push.
 
 On Vercel, the React build is served from the CDN and the whole API runs as one serverless function on the same domain, so there's no CORS. Locally, `npm start` serves both from one Node process.
 
@@ -288,7 +288,7 @@ Any Node 22.18+ server can also run it as one long-lived process (`npm run build
 - **helmet** security headers with a strict Content-Security-Policy. Body size limit of 50 KB. Generic 500 messages with no stack traces sent to clients.
 - **Privacy**: email hidden unless the user opts in. Anonymous identities are never sent to other users, and an admin reveal requires a report and a reason and is audit-logged. **Account deactivation** erases name, email, bio, skills and slots and cancels open work.
 - Admins cannot be self-registered.
-- **Dependencies**: `npm audit` reports **0 known vulnerabilities**. CI fails on any high-severity advisory, and Dependabot opens weekly update PRs. The JWT secret is required in production and is never committed (`.env.example` only).
+- **Dependencies**: `npm audit` reports **0 known vulnerabilities**. CI fails on any high-severity advisory. Dependencies are pinned in `package-lock.json`. The JWT secret is required in production and is never committed (`.env.example` only).
 - Honest data: unverified achievements are labelled *Self-reported*. Recognition is described as platform-issued. Sample data is clearly marked as demo data.
 
 ## 15.1 Accessibility (WCAG 2.1 AA practices)
