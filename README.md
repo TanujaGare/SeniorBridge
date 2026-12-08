@@ -7,7 +7,7 @@ SeniorBridge is an intelligent campus mentorship and opportunity platform. It co
 | | |
 |---|---|
 | **Chosen vertical** | **Campus** |
-| **Live application** | _Add your deployed URL here after deployment (see [Deployment](#13-deployment))_ |
+| **Live application** | **https://seniorbridge.vercel.app** |
 | **GitHub repository** | https://github.com/TanujaGare/SeniorBridge |
 | **Demo access** | One-click **Junior / Senior / Admin** demo buttons on the landing and login pages (sample data) |
 
@@ -236,7 +236,7 @@ npm run typecheck
 
 **API integration tests** (`server/tests/api.test.ts`): registration validation (weak password, self-registering as admin), login/logout/duplicate email/wrong password, CSRF guard, RBAC (junior → admin/senior endpoints = 403, anonymous = 401), NL matching from the DB (ranked, explained, unavailable mentors excluded), no-match suggestions, empty input, skill gap. The **full workflow**: request → duplicate blocked → anonymous identity hidden → booking before acceptance blocked → another junior can't respond → accept → book → **double booking blocked (409)** → wrong weekday rejected → early completion blocked. **Two-party confirmation** awards 15 credits exactly once; outsiders get 403; mentors can't review themselves; invalid ratings rejected; duplicate reviews blocked. Anonymous Q&A privacy, abuse filter, juniors can't answer, admin reveal requires a report and is logged. Opportunities: past deadline rejected, duplicate application blocked, non-owner can't decide, positions enforced. Deactivation: wrong password rejected, data anonymised, login blocked; demo accounts protected.
 
-Latest local run: **27 passed, 0 failed**.
+Latest local run: **27 passed, 0 failed**. The deployed app was also checked end to end on 8 Dec 2026: health check, SPA routes, demo login, NL matching, and register → request → accept → book (status `scheduled`).
 
 ## 16. Assumptions and limitations
 
