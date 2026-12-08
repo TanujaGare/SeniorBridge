@@ -7,7 +7,7 @@ SeniorBridge is an intelligent campus mentorship and opportunity platform. It co
 | | |
 |---|---|
 | **Chosen vertical** | **Campus** |
-| **Live application** | _Add your deployed URL here after deployment (see [Deployment](#16-deployment))_ |
+| **Live application** | _Add your deployed URL here after deployment (see [Deployment](#13-deployment))_ |
 | **GitHub repository** | https://github.com/TanujaGare/SeniorBridge |
 | **Demo access** | One-click **Junior / Senior / Admin** demo buttons on the landing and login pages (sample data) |
 
@@ -115,7 +115,7 @@ Express API (Node 24, TypeScript run natively)
 SQLite database file (auto-created and seeded on first start)
 ```
 
-The API and the built React app are served by **one** Node service, so there's a single deployment and no CORS.
+On Vercel, the React build is served from the CDN and the whole API runs as one serverless function on the same domain, so there's no CORS. Locally, `npm start` serves both from one Node process.
 
 ## 7. Database structure
 
@@ -134,7 +134,7 @@ Integrity rules enforced **by the database** as well as the API:
 | Layer | Choice | Why |
 |---|---|---|
 | Frontend | React 18, Vite 6, TypeScript, Tailwind CSS 4, React Router, lucide-react | fast, typed, accessible UI with a small bundle (pages are lazy-loaded) |
-| Backend | Node.js 24 + Express 4 (TypeScript via native type stripping) | no build step for the server, simple deployment |
+| Backend | Node.js + Express 4 (TypeScript; run natively locally, bundled with esbuild for Vercel) | one codebase for local server and serverless |
 | Database | SQLite (`node:sqlite`, built into Node) | zero external services, relational constraints, fast |
 | Auth | bcrypt password hashes + JWT in an httpOnly, SameSite=Lax cookie | no tokens readable by JavaScript |
 | Validation | zod | every request body is validated on the server |
@@ -200,14 +200,18 @@ No secrets are committed. `.env` is git-ignored, and only `.env.example` (placeh
 
 ## 13. Deployment
 
-The repo includes a **Render Blueprint** (`render.yaml`):
+The app is deployed on **Vercel** (`vercel.json`):
 
-1. Push the repo to GitHub (public).
-2. On [render.com](https://render.com) → **New → Blueprint** → select this repository → **Apply**.
-   Render runs `npm ci --include=dev && npm run build`, starts with `npm start`, and **auto-generates `JWT_SECRET`**.
-3. Open the `*.onrender.com` URL. `/api/health` should return `{"ok":true}`.
+- `npm run build` builds the React app into `dist/` (served from Vercel's CDN) and bundles the Express API with esbuild into `dist-server/app.cjs`.
+- `api/index.mjs` is a single Vercel serverless function that handles every `/api/*` route. All other paths fall back to `index.html` (SPA routing).
+- The database is SQLite in the function's writable `/tmp` directory, created and seeded with the demo data on each cold start.
 
-Any Node 22.18+ host works the same way (build: `npm ci --include=dev && npm run build`, start: `npm start`, set `JWT_SECRET` and `NODE_ENV=production`).
+Steps:
+1. Import the GitHub repo at [vercel.com/new](https://vercel.com/new) (framework preset: *Other*; build settings come from `vercel.json`), **or** run `npx vercel --prod` from the repo.
+2. Add environment variables `JWT_SECRET` (a long random string) and `NODE_ENV=production` (plus optionally `DEMO_MODE=true`).
+3. Open the URL. `/api/health` should return `{"ok":true}`.
+
+Any Node 22.18+ server can also run it as one long-lived process (`npm run build && npm start`). That keeps a persistent SQLite file in `./data/`.
 
 ## 14. Security and privacy
 
@@ -237,7 +241,7 @@ Latest local run: **27 passed, 0 failed**.
 ## 16. Assumptions and limitations
 
 - Single campus, single time zone (IST). Slots are weekly recurring times in campus time.
-- SQLite on one server instance. On free hosting tiers the disk is **ephemeral**, so data resets to the demo seed when the instance restarts. For production, mount a persistent disk or move to managed Postgres (the SQL is standard).
+- **Storage on Vercel is ephemeral**: serverless instances keep SQLite in `/tmp`, so records created on the live demo can reset to the seed data when Vercel starts a new instance, and two concurrent instances don't share writes. Demo accounts and seed data are identical on every instance. Session tokens bind user id *and* email, so a token never maps to a different user. For a real campus rollout, swap `server/db.ts` for a hosted database (Turso/libSQL keeps the same SQL, or Postgres), or run the single-process server (`npm start`) with a persistent disk.
 - Notifications are in-app only (no email or calendar integration). Session meeting links are arranged by participants.
 - The NLP is rule-based with a curated vocabulary. Unknown terms are kept as custom skills but get no alias or cluster understanding.
 - Skill-gap paths are a predefined, editable knowledge map, **not** derived from live industry data.

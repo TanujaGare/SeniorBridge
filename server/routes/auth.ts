@@ -39,7 +39,7 @@ export function authRoutes() {
       if (body.role === 'senior') req.db.run('INSERT INTO mentor_profiles (user_id) VALUES (?)', id);
       return id;
     });
-    issueSession(res, id);
+    issueSession(res, id, body.email);
     res.status(201).json({ user: { id, name: body.name, email: body.email, role: body.role } });
   }));
 
@@ -50,7 +50,7 @@ export function authRoutes() {
     if (!u || !(await bcrypt.compare(body.password, u.password_hash))) throw new HttpError(401, 'Invalid email or password');
     if (u.status !== 'active') throw new HttpError(403, `This account is ${u.status}. Contact the campus administrator.`);
     req.db.run(`UPDATE users SET last_active_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?`, u.id);
-    issueSession(res, u.id);
+    issueSession(res, u.id, u.email);
     res.json({ user: { id: u.id, name: u.name, email: u.email, role: u.role } });
   }));
 
@@ -59,7 +59,7 @@ export function authRoutes() {
     const role = validate(z.object({ role: z.enum(['junior', 'senior', 'admin']) }), req.body).role;
     const u = req.db.get(`SELECT id, name, email, role FROM users WHERE email = ? AND is_demo = 1 AND status = 'active'`, DEMO_ACCOUNTS[role]);
     if (!u) throw new HttpError(404, 'Demo account not available');
-    issueSession(res, u.id);
+    issueSession(res, u.id, u.email);
     res.json({ user: u });
   });
 

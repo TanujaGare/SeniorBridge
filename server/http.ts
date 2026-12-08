@@ -55,8 +55,9 @@ export function jwtSecret(): string {
   return 'dev-only-insecure-secret-change-me';
 }
 
-export function issueSession(res: Response, userId: number) {
-  const token = jwt.sign({ sub: String(userId) }, jwtSecret(), { expiresIn: TOKEN_TTL_SEC });
+/** The token binds id AND email, so it can never resolve to a different user if ids are reused (e.g. a re-seeded instance) */
+export function issueSession(res: Response, userId: number, email: string) {
+  const token = jwt.sign({ sub: String(userId), email: email.toLowerCase() }, jwtSecret(), { expiresIn: TOKEN_TTL_SEC });
   res.cookie(COOKIE, token, {
     httpOnly: true,
     sameSite: 'lax',
@@ -71,9 +72,9 @@ export const loadUser: RequestHandler = (req, _res, next) => {
   const token = req.cookies?.[COOKIE];
   if (token) {
     try {
-      const payload = jwt.verify(token, jwtSecret()) as { sub: string };
+      const payload = jwt.verify(token, jwtSecret()) as { sub: string; email?: string };
       const u = req.db.get<Row>('SELECT id, role, name, email, status FROM users WHERE id = ?', Number(payload.sub));
-      if (u && u.status === 'active') req.user = u as AuthUser;
+      if (u && u.status === 'active' && String(u.email).toLowerCase() === payload.email) req.user = u as AuthUser;
     } catch { /* invalid or expired token: treat as anonymous */ }
   }
   next();
