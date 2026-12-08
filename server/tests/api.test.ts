@@ -1,66 +1,16 @@
-import { after, before, describe, test } from 'node:test';
+import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { Server } from 'node:http';
-import { createApp } from '../app.ts';
-import { DB } from '../db.ts';
-import { seedIfEmpty } from '../seed.ts';
-import type { Json } from './json.ts';
 import type { AdminAction, ListedOpportunity, MatchedMentor, Session } from '../../client/src/lib/types.ts';
+import { Client, register as registerIn, startTestServer } from './harness.ts';
 
 process.env.DISABLE_RATE_LIMIT = 'true';
 
-let server: Server;
-let base = '';
-let db: DB;
-
-before(async () => {
-  db = new DB(':memory:');
-  seedIfEmpty(db);
-  server = createApp(db).listen(0);
-  await new Promise((r) => server.once('listening', r));
-  const addr = server.address();
-  base = `http://127.0.0.1:${typeof addr === 'object' && addr ? addr.port : 0}`;
-});
-after(() => {
-  server.close();
-});
-
-/** Minimal cookie-keeping client */
-class Client {
-  cookie = '';
-  async call(method: string, path: string, body?: unknown) {
-    const res = await fetch(base + path, {
-      method,
-      headers: { 'Content-Type': 'application/json', ...(this.cookie ? { Cookie: this.cookie } : {}) },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-    const set = res.headers.get('set-cookie');
-    if (set) this.cookie = set.split(';')[0];
-    const data = await res.json().catch(() => ({}));
-    return { status: res.status, data: data as Json };
-  }
-  get = (p: string) => this.call('GET', p);
-  post = (p: string, b: unknown = {}) => this.call('POST', p, b);
-  put = (p: string, b: unknown) => this.call('PUT', p, b);
-}
-
-async function register(role: 'junior' | 'senior', email: string, year = role === 'senior' ? 4 : 2) {
-  const c = new Client();
-  const r = await c.post('/api/auth/register', {
-    name: `Test ${role}`,
-    email,
-    password: 'Passw0rd!',
-    role,
-    branch: 'CSE',
-    year,
-  });
-  assert.equal(r.status, 201, JSON.stringify(r.data));
-  return c;
-}
+const ctx = startTestServer();
+const register = (role: 'junior' | 'senior', email: string, year?: number) => registerIn(ctx, role, email, year);
 
 describe('authentication', () => {
   test('registration validates input', async () => {
-    const c = new Client();
+    const c = new Client(ctx);
     const weak = await c.post('/api/auth/register', {
       name: 'A',
       email: 'bad',
@@ -95,7 +45,7 @@ describe('authentication', () => {
       (await c.post('/api/auth/login', { email: 'AUTH.test@college.edu', password: 'Passw0rd!' })).status,
       200,
     );
-    const dup = await new Client().post('/api/auth/register', {
+    const dup = await new Client(ctx).post('/api/auth/register', {
       name: 'Dup',
       email: 'auth.test@college.edu',
       password: 'Passw0rd!',
@@ -107,7 +57,7 @@ describe('authentication', () => {
   });
 
   test('non-JSON mutating requests are rejected (CSRF guard)', async () => {
-    const res = await fetch(`${base}/api/auth/login`, {
+    const res = await fetch(`${ctx.base}/api/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: 'email=a',
@@ -132,7 +82,7 @@ describe('role permissions', () => {
       ).status,
       403,
     );
-    assert.equal((await new Client().get('/api/requests')).status, 401);
+    assert.equal((await new Client(ctx).get('/api/requests')).status, 401);
   });
 
   test('senior cannot create mentorship requests or answer as junior-only', async () => {
@@ -141,7 +91,7 @@ describe('role permissions', () => {
   });
 
   test('admin demo login works and analytics are computed', async () => {
-    const a = new Client();
+    const a = new Client(ctx);
     assert.equal((await a.post('/api/auth/demo', { role: 'admin' })).status, 200);
     const r = await a.get('/api/admin/analytics');
     assert.equal(r.status, 200);
@@ -152,7 +102,7 @@ describe('role permissions', () => {
 
 describe('matching', () => {
   test('natural language matching returns ranked, explained results from DB', async () => {
-    const j = new Client();
+    const j = new Client(ctx);
     await j.post('/api/auth/demo', { role: 'junior' });
     const r = await j.post('/api/mentors/match', {
       text: 'second year, want to learn machine learning with python and do hackathons',
@@ -173,7 +123,7 @@ describe('matching', () => {
   });
 
   test('empty requirement is rejected; no-match returns suggestions', async () => {
-    const j = new Client();
+    const j = new Client(ctx);
     await j.post('/api/auth/demo', { role: 'junior' });
     assert.equal((await j.post('/api/mentors/match', { text: 'hello' })).status, 400);
     const r = await j.post('/api/mentors/match', { text: '', skills: ['quantum basket weaving'], useProfile: false });
@@ -183,7 +133,7 @@ describe('matching', () => {
   });
 
   test('skill gap uses profile skills', async () => {
-    const j = new Client();
+    const j = new Client(ctx);
     await j.post('/api/auth/demo', { role: 'junior' });
     const r = await j.post('/api/insights/skill-gap', { goal: 'data analyst internship' });
     assert.equal(r.status, 200);
@@ -286,9 +236,9 @@ describe('end-to-end mentorship workflow', () => {
   });
 
   test('two-party confirmation awards credits exactly once and feedback is unique', async () => {
-    const junior = new Client();
+    const junior = new Client(ctx);
     await junior.post('/api/auth/demo', { role: 'junior' });
-    const mentor = new Client();
+    const mentor = new Client(ctx);
     await mentor.post('/api/auth/demo', { role: 'senior' });
     const before = (await mentor.get('/api/rewards/me')).data.stats.credits;
     const sessions = (await junior.get('/api/sessions')).data.sessions;
@@ -354,7 +304,7 @@ describe('anonymous questions and moderation', () => {
       201,
     );
 
-    const admin = new Client();
+    const admin = new Client(ctx);
     await admin.post('/api/auth/demo', { role: 'admin' });
     assert.equal(
       (await admin.post(`/api/admin/questions/${q.data.id}/reveal`, { reason: 'Checking a safety concern here' }))
@@ -457,14 +407,14 @@ describe('account management', () => {
     assert.equal((await c.post('/api/profile/deactivate', { password: 'nope' })).status, 401);
     assert.equal((await c.post('/api/profile/deactivate', { password: 'Passw0rd!' })).status, 200);
     assert.equal(
-      (await new Client().post('/api/auth/login', { email: 'bye@college.edu', password: 'Passw0rd!' })).status,
+      (await new Client(ctx).post('/api/auth/login', { email: 'bye@college.edu', password: 'Passw0rd!' })).status,
       401,
     );
-    assert.ok(!db.get(`SELECT 1 FROM users WHERE email = 'bye@college.edu'`));
+    assert.ok(!ctx.db.get(`SELECT 1 FROM users WHERE email = 'bye@college.edu'`));
   });
 
   test('demo accounts cannot be deactivated', async () => {
-    const c = new Client();
+    const c = new Client(ctx);
     await c.post('/api/auth/demo', { role: 'junior' });
     assert.equal((await c.post('/api/profile/deactivate', { password: 'x' })).status, 400);
   });

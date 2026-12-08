@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useAuth, type Role } from '../lib/auth';
 import { Badge } from './ui';
+import { usePageTitle } from '../lib/usePageTitle';
 
 interface NavItem {
   to: string;
@@ -82,7 +83,6 @@ export default function Layout() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  // Refresh unread count on navigation; close mobile menu
   // Close the mobile menu on navigation; refresh the unread badge at most every 30 seconds
   const lastRefresh = useRef(Date.now());
   useEffect(() => {
@@ -92,6 +92,16 @@ export default function Layout() {
       void refresh();
     }
   }, [location.pathname, refresh]);
+
+  // Title the page after its nav entry (longest matching prefix, so /requests/12 is "Requests")
+  const current = NAV.filter((n) => location.pathname.startsWith(n.to)).sort((a, b) => b.to.length - a.to.length)[0];
+  usePageTitle(current?.label);
+  // After client-side navigation, move focus to the new page so screen readers announce it
+  const mainRef = useRef<HTMLElement>(null);
+  const firstPath = useRef(location.pathname);
+  useEffect(() => {
+    if (location.pathname !== firstPath.current) mainRef.current?.focus();
+  }, [location.pathname]);
 
   if (!user) return null;
   const items = NAV.filter((n) => n.roles.includes(user.role));
@@ -188,7 +198,9 @@ export default function Layout() {
 
       <main
         id="main"
-        className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-10 fade-in"
+        ref={mainRef}
+        tabIndex={-1}
+        className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-10 fade-in focus:outline-none"
         key={location.pathname}
       >
         {user.isDemo && (

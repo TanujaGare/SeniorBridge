@@ -5,6 +5,7 @@ import { post } from '../lib/api';
 import { useAuth, type Role, type User } from '../lib/auth';
 import { Alert, Button, Field, Input, Select, useAction } from '../components/ui';
 import { Logo } from '../components/Layout';
+import { usePageTitle } from '../lib/usePageTitle';
 
 function AuthShell({ title, subtitle, children }: { title: string; subtitle: ReactNode; children: ReactNode }) {
   return (
@@ -54,6 +55,7 @@ export function DemoButtons() {
 }
 
 export function Login() {
+  usePageTitle('Sign in');
   const { refresh } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
@@ -119,6 +121,7 @@ export function Login() {
 }
 
 export function Register() {
+  usePageTitle('Create account');
   const { refresh, meta } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({

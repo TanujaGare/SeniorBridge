@@ -42,6 +42,18 @@ const authLimiter = rateLimit({
   max: 30,
   message: 'Too many login attempts. Try again in a few minutes.',
 });
+/** Per-account limit, so guessing one account's password from many IPs is also throttled */
+const accountLimiter = rateLimit({
+  windowMs: 15 * 60_000,
+  max: 10,
+  key: (req) =>
+    `login:${String(req.body?.email ?? '')
+      .trim()
+      .toLowerCase()}`,
+  message: 'Too many login attempts for this account. Try again in a few minutes.',
+});
+/** Compared against when the email is unknown, so both failure paths take the same bcrypt time */
+const DUMMY_HASH = bcrypt.hashSync('timing-equaliser-not-a-password', 10);
 
 export function authRoutes() {
   const r = Router();
@@ -76,15 +88,16 @@ export function authRoutes() {
   r.post(
     '/login',
     authLimiter,
+    accountLimiter,
     wrap(async (req, res) => {
       const body = validate(loginSchema, req.body);
       const u = req.db.get(
         'SELECT id, name, email, role, status, password_hash FROM users WHERE email = ?',
         body.email,
       );
-      // Same message for unknown email and wrong password (no account enumeration)
-      if (!u || !(await bcrypt.compare(body.password, u.password_hash)))
-        throw new HttpError(401, 'Invalid email or password');
+      // Same message and same work for unknown email and wrong password (no account enumeration)
+      const valid = await bcrypt.compare(body.password, u?.password_hash ?? DUMMY_HASH);
+      if (!u || !valid) throw new HttpError(401, 'Invalid email or password');
       if (u.status !== 'active')
         throw new HttpError(403, `This account is ${u.status}. Contact the campus administrator.`);
       req.db.run(`UPDATE users SET last_active_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?`, u.id);

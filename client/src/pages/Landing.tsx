@@ -3,6 +3,7 @@ import { Award, BookOpen, Briefcase, CalendarClock, Compass, EyeOff, Network, Sh
 import { Logo } from '../components/Layout';
 import { DemoButtons } from './Auth';
 import { useAuth } from '../lib/auth';
+import { usePageTitle } from '../lib/usePageTitle';
 
 const FEATURES = [
   {
@@ -48,6 +49,7 @@ const FEATURES = [
 ];
 
 export default function Landing() {
+  usePageTitle('Campus mentorship and intelligence');
   const { meta } = useAuth();
   const w = meta?.matchWeights;
   return (

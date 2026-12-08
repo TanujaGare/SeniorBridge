@@ -8,9 +8,12 @@ import { HttpError, loadUser } from './http.ts';
 import { authRoutes } from './routes/auth.ts';
 import { profileRoutes } from './routes/profile.ts';
 import { insightRoutes, mentorRoutes } from './routes/mentors.ts';
-import { feedbackRoutes, requestRoutes, sessionRoutes } from './routes/requests.ts';
-import { opportunityRoutes, questionRoutes, reportRoutes } from './routes/community.ts';
-import { adminRoutes, dashboardRoutes, metaRoutes, notificationRoutes, rewardRoutes } from './routes/platform.ts';
+import { requestRoutes } from './routes/requests.ts';
+import { feedbackRoutes, sessionRoutes } from './routes/sessions.ts';
+import { questionRoutes, reportRoutes } from './routes/community.ts';
+import { opportunityRoutes } from './routes/opportunities.ts';
+import { adminRoutes } from './routes/admin.ts';
+import { dashboardRoutes, metaRoutes, notificationRoutes, rewardRoutes } from './routes/platform.ts';
 import { intelligenceRoutes } from './routes/intelligence.ts';
 
 export function createApp(db: DB, opts: { staticDir?: string } = {}) {
@@ -22,14 +25,23 @@ export function createApp(db: DB, opts: { staticDir?: string } = {}) {
       contentSecurityPolicy: {
         directives: {
           defaultSrc: ["'self'"],
-          styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+          // No 'unsafe-inline': the build emits external CSS, and React sets style props through the CSSOM
+          styleSrc: ["'self'", 'https://fonts.googleapis.com'],
           fontSrc: ["'self'", 'https://fonts.gstatic.com'],
           imgSrc: ["'self'", 'data:'],
           scriptSrc: ["'self'"],
+          connectSrc: ["'self'"],
+          frameAncestors: ["'none'"],
         },
       },
+      frameguard: { action: 'deny' },
+      referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
     }),
   );
+  app.use((_req, res, next) => {
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+    next();
+  });
   app.use(express.json({ limit: '50kb' }));
   app.use(cookieParser());
   app.use((req, _res, next) => {
@@ -42,6 +54,11 @@ export function createApp(db: DB, opts: { staticDir?: string } = {}) {
     if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !req.is('application/json')) {
       return next(new HttpError(415, 'Requests must use Content-Type: application/json'));
     }
+    next();
+  });
+  // API responses are per-user: never store them in shared or browser caches
+  app.use('/api', (_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
     next();
   });
   app.use('/api', loadUser);

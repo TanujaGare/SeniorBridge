@@ -50,14 +50,14 @@ A two-sided platform with three roles (**Junior, Senior, Admin**):
 | Problem (section 1)                                     | What SeniorBridge does                                                                                                           | Where                                                             | Verified by                                                 |
 | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------- |
 | Juniors don't know which senior has relevant experience | NL request parsing plus a weighted, explained match score; graph search on real projects and internships                         | `services/parser.ts`, `services/matching.ts`, `services/graph.ts` | engines, api, services tests                                |
-| Claimed vs **actual** experience                        | Admin verification of portfolio entries, Memory and opportunities. Verified evidence outweighs self-reported evidence in ranking | `routes/platform.ts`, `routes/intelligence.ts`                    | intelligence and services tests                             |
+| Claimed vs **actual** experience                        | Admin verification of portfolio entries, Memory and opportunities. Verified evidence outweighs self-reported evidence in ranking | `routes/admin.ts`, `routes/intelligence.ts`                       | intelligence and services tests                             |
 | Hesitation to approach seniors                          | Anonymous requests and questions, with structured request states                                                                 | `routes/requests.ts`, `routes/community.ts`                       | api tests                                                   |
-| Senior availability                                     | Weekly slots, 14-day openings, double-booking prevention (app check plus unique index)                                           | `routes/requests.ts`, `services/time.ts`                          | api tests (409 on double booking)                           |
+| Senior availability                                     | Weekly slots, 14-day openings, double-booking prevention (app check plus unique index)                                           | `routes/sessions.ts`, `services/time.ts`                          | api tests (409 on double booking)                           |
 | Seniors get nothing back                                | Credits only from **two-party confirmed** sessions, levels, badges, leaderboards                                                 | `services/rewards.ts`                                             | engines and api tests                                       |
 | Knowledge disappears every batch                        | **Campus Knowledge Memory**, searchable, explained and auto-linked into the graph                                                | `services/memory.ts`                                              | intelligence and services tests                             |
 | No view of missing skills for a goal                    | **Goal-to-Achievement Navigator**: gap → roadmap → resources → seniors → projects → opportunities                                | `services/navigator.ts`, `services/insights.ts`                   | intelligence tests (roadmap changes after learning a skill) |
 | No idea which opportunities fit and why                 | **Opportunity Intelligence**: fit score, reasons, missing requirements, verified badge                                           | `services/navigator.ts`, `services/insights.ts`                   | intelligence tests                                          |
-| Safety and moderation                                   | Reports, abuse filter, audit-logged admin actions, suspension                                                                    | `routes/platform.ts`                                              | api tests                                                   |
+| Safety and moderation                                   | Reports, abuse filter, audit-logged admin actions, suspension                                                                    | `routes/admin.ts`, `routes/community.ts`                          | api tests                                                   |
 
 ## 4. Campus intelligence engines (the core differentiator)
 
@@ -167,7 +167,7 @@ Browser (React + Vite + Tailwind, TypeScript)
         ▼
 Express API (Node 24, TypeScript run natively)
   ├─ http.ts        auth, RBAC guards, validation helper, rate limiter, errors
-  ├─ routes/        auth · profile · mentors/match · requests/sessions · community · platform/admin
+  ├─ routes/        auth · profile · mentors · requests · sessions · community · opportunities · admin · platform
   ├─ routes/intelligence.ts  thin HTTP layer over the intelligence engines
   ├─ services/      parser · matching · insights · graph · navigator · memory · rewards · time
   └─ db.ts          SQLite via built-in node:sqlite (WAL, FKs, prepared-statement cache)
@@ -187,7 +187,7 @@ SQLite database file (auto-created and seeded on first start)
 - Strict TypeScript end to end, with **no untyped API data**: every response the client reads has a declared contract in `client/src/lib/types.ts`. Shapes computed by server engines (matching, skill gap, navigator, graph, memory, rewards) are imported from the server with type-only imports, so the two sides can't drift apart. The API helpers default to `unknown`, so an untyped call site fails the build.
 - **ESLint** (typescript-eslint + react-hooks rules) passes with zero errors and zero warnings; `any` is banned outside two documented places (the raw SQL row type and raw JSON bodies in integration tests). **Prettier** formats the whole codebase.
 - The business logic lives in pure, unit-tested services. Routes only validate (zod), authorise and delegate.
-- **CI** (`.github/workflows/ci.yml`) runs a dependency audit (fails on any high-severity advisory), typecheck, lint (`--max-warnings=0`), format check, the 49 tests with coverage, and a production build on every push.
+- **CI** (`.github/workflows/ci.yml`) runs a dependency audit (fails on any high-severity advisory), typecheck, lint (`--max-warnings=0`), format check, the 71 tests with coverage, and a production build on every push.
 
 On Vercel, the React build is served from the CDN and the whole API runs as one serverless function on the same domain, so there's no CORS. Locally, `npm start` serves both from one Node process.
 
@@ -297,7 +297,8 @@ Any Node 22.18+ server can also run it as one long-lived process (`npm run build
 - **Server-side validation** of every input with zod (lengths, enums, dates, ranges). Parameterised SQL everywhere, with no string-built user input.
 - **CSRF**: state-changing `/api` calls must be `application/json`, which a cross-site form cannot send.
 - **Rate limits** on login/registration, requests, questions, answers, reports and opportunity posts. Abuse and spam filter on user content.
-- **helmet** security headers with a strict Content-Security-Policy. Body size limit of 50 KB. Generic 500 messages with no stack traces sent to clients.
+- **helmet** security headers with a strict Content-Security-Policy (no `unsafe-inline`, `frame-ancestors 'none'`), HSTS preload, COOP/CORP, a restrictive `Permissions-Policy` and `Cache-Control: no-store` on every API response. The same headers are applied to static pages on Vercel.
+- **Login hardening**: rate limits per IP **and** per account, and unknown emails cost the same bcrypt time as wrong passwords, with the same message, so accounts can't be enumerated. See [SECURITY.md](SECURITY.md) for the full threat/control table and how to report a vulnerability. Body size limit of 50 KB. Generic 500 messages with no stack traces sent to clients.
 - **Privacy**: email hidden unless the user opts in. Anonymous identities are never sent to other users, and an admin reveal requires a report and a reason and is audit-logged. **Account deactivation** erases name, email, bio, skills and slots and cancels open work.
 - Admins cannot be self-registered.
 - **Dependencies**: `npm audit` reports **0 known vulnerabilities**. CI fails on any high-severity advisory. Dependencies are pinned in `package-lock.json`. The JWT secret is required in production and is never committed (`.env.example` only).
@@ -305,17 +306,18 @@ Any Node 22.18+ server can also run it as one long-lived process (`npm run build
 
 ## 15.1 Accessibility (WCAG 2.1 AA practices)
 
-- Semantic landmarks, `lang="en"`, and a **skip-to-content** link. Every form control has a programmatic label, with hints and errors linked by `aria-describedby`.
+- Semantic landmarks, `lang="en"`, and a **skip-to-content** link. Every form control has a programmatic label, with hints and errors linked by `aria-describedby`; required and invalid fields expose `aria-required`/`aria-invalid`, and errors are announced with `role="alert"`.
+- Every page has its own descriptive `<title>`, and after client-side navigation focus moves to the new page's `<main>` so screen readers announce it.
 - Visible `:focus-visible` outlines. Everything works by keyboard: modals are native `<dialog>` elements (focus trap, Escape to close), Escape closes the mobile menu, and **knowledge-graph nodes are focusable buttons** (Enter or Space to explore).
 - The graph SVG is never the only view: the same nodes, with their explanation paths, are also given as a grouped list. The current node is marked with `aria-current`.
-- Live results use `aria-live` regions. The star rating is a labelled `radiogroup`. Icons are `aria-hidden`, and status is never shown by colour alone (text badges such as _Verified_, _Unverified_, _Not eligible yet_).
+- Live results use `aria-live` regions. The star rating is a labelled `radiogroup` with one tab stop and arrow/Home/End keys, like native radios. Icons are `aria-hidden`, and status is never shown by colour alone (text badges such as _Verified_, _Unverified_, _Not eligible yet_).
 - `prefers-reduced-motion` disables animations and smooth scrolling. The layout is responsive down to 320 px.
 
 ## 16. Testing
 
 ```bash
-npm test               # 49 automated tests (node:test), API tests use an in-memory database
-npm run test:coverage  # same suite with a coverage report (~89% of lines)
+npm test               # 71 automated tests (node:test), API tests use an in-memory database
+npm run test:coverage  # same suite with a coverage report (~99% of lines)
 npm run audit          # dependency vulnerability check
 npm run typecheck
 npm run lint           # ESLint, zero warnings
@@ -328,11 +330,13 @@ npm run format:check   # Prettier
 
 **Intelligence tests** (`server/tests/intelligence.test.ts`): the graph contains all 5 node types with an explanation path on every related node, juniors are never exposed in the graph, the navigator composes gap, roadmap, memory, graph seniors, projects and opportunities (all with reasons), **recommendations change after "I've learned SQL"** (SQL disappears from the roadmap and readiness rises), the goal is persisted, Memory search explains matches and the verified filter works, juniors can't post, new entries are auto-tagged into the graph, no self-upvotes, only admins verify, and opportunity missing requirements and newly posted opportunities are scored immediately.
 
+**Platform and admin tests** (`server/tests/platform.test.ts`): every admin endpoint (suspend/restore with immediate effect, admins protected, mentor and portfolio verification, reports resolved with content hidden or dismissed exactly once, category create/duplicate/toggle, audit log, monitor); notifications (single and read-all, unread count); rewards are senior-only and the leaderboard is computed; dashboards for all three roles; mentor directory filters, profile and openings; skill gap for known and unknown goals; profile, portfolio and slot management with validation; request clarify → edit → decline, redirect to another mentor, cancellation and outsider 403s; session reschedule → cancel → rebook; feedback replies by the reviewed mentor only; opportunity close/reopen, application tracking and withdrawal; anonymous follow-ups stay unnamed. **Security** checks: strict CSP without `unsafe-inline`, `frame-ancestors 'none'`, `no-store` on the API, Permissions-Policy, the **per-account login limiter (429 after 10 tries)** and identical errors for unknown emails.
+
 **Service and hardening tests** (`server/tests/services.test.ts`): the read-model cache is reused until a write changes rows, then recomputed; Memory ranking (skill/title beat body hits, verified and helpful only break ties, capped bonus); graph edges are bidirectional with explanation paths; verified experience outranks bare claims; security headers (CSP, nosniff, no `x-powered-by`); httpOnly/SameSite cookie; malformed (400) and oversized (413) bodies; SQL metacharacters treated as data.
 
 **Client helper tests** (`client/src/lib/format.test.ts`): dates always render in campus time (IST) whatever the viewer's timezone, date-only values never shift a day, relative times, and slug/year labels.
 
-Latest local run: **49 passed, 0 failed**, with about **89% line coverage** (server and client helpers); typecheck, ESLint and Prettier are all clean. The deployed app was also checked end to end on 8 Dec 2026: health check, SPA routes, demo login, NL matching, and register → request → accept → book (status `scheduled`).
+Latest local run: **71 passed, 0 failed**, with about **99% line coverage** (server and client helpers); typecheck, ESLint and Prettier are all clean. The deployed app was also checked end to end on 8 Dec 2026: health check, SPA routes, demo login, NL matching, and register → request → accept → book (status `scheduled`).
 
 ## 17. Assumptions and limitations
 
@@ -355,11 +359,13 @@ server/
   http.ts             auth/RBAC, validation, rate limiter, errors
   repo.ts             shared queries (candidates, stats, skills, notifications)
   seed.ts             demo data (clearly marked)
-  routes/             auth, profile, mentors (+insights), requests (+sessions, feedback), community, platform (+admin)
+  routes/             one file per domain: auth, profile, mentors (+insights), requests, sessions (+feedback),
+                      community (Q&A, reports), opportunities, admin, platform (meta, notifications, rewards, dashboards)
   services/           knowledge, parser, matching, insights, graph (knowledge graph), navigator (cross-engine goal engine), memory (Campus Memory search), rewards, time
   routes/intelligence.ts  thin HTTP layer: graph explorer, Goal Navigator, Opportunity Intelligence, Campus Memory, verification
-  tests/              engines.test.ts, api.test.ts, intelligence.test.ts
-.github/workflows/ci.yml  typecheck + tests + build on every push
+  tests/              engines, services, api, platform and intelligence suites + shared HTTP harness
+.github/workflows/ci.yml  audit + typecheck + lint + format + tests + build on every push
+SECURITY.md           vulnerability reporting and threat/control table
 client/
   src/lib/            API client (abortable, debounced), auth context, shared response types
   src/main.tsx        router and role guards

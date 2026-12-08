@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import './index.css';
 import { AuthProvider, useAuth, type Role } from './lib/auth';
 import Layout from './components/Layout';
+import { usePageTitle } from './lib/usePageTitle';
 import { Spinner } from './components/ui';
 import Landing from './pages/Landing';
 import { Login, Register } from './pages/Auth';
@@ -44,14 +45,17 @@ function PublicOnly({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-const NotFound = () => (
-  <div className="py-20 text-center">
-    <h1 className="text-2xl font-semibold text-navy-900">Page not found</h1>
-    <a href="/" className="mt-4 inline-block text-brand-600 underline">
-      Go home
-    </a>
-  </div>
-);
+function NotFound() {
+  usePageTitle('Page not found');
+  return (
+    <div className="py-20 text-center">
+      <h1 className="text-2xl font-semibold text-navy-900">Page not found</h1>
+      <a href="/" className="mt-4 inline-block text-brand-600 underline">
+        Go home
+      </a>
+    </div>
+  );
+}
 
 const J: Role[] = ['junior'];
 const S: Role[] = ['senior'];

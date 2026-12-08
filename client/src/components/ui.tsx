@@ -1,11 +1,14 @@
 import {
+  createContext,
   useCallback,
+  useContext,
   useEffect,
   useId,
   useRef,
   useState,
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
+  type KeyboardEvent,
   type ReactNode,
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
@@ -122,40 +125,51 @@ interface FieldProps {
   children: (id: string, describedBy?: string) => ReactNode;
   required?: boolean;
 }
+/** Lets the controls inside a Field expose its required/invalid state to assistive technology */
+const FieldState = createContext<{ 'aria-required'?: boolean; 'aria-invalid'?: boolean }>({});
+const useFieldState = () => useContext(FieldState);
+
 export function Field({ label, hint, error, children, required }: FieldProps) {
   const id = useId();
   const hintId = hint || error ? `${id}-hint` : undefined;
+  const state = { 'aria-required': required || undefined, 'aria-invalid': error ? true : undefined };
   return (
-    <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-sm font-medium text-slate-800">
-        {label}
-        {required && (
-          <span className="text-red-600" aria-hidden>
-            {' '}
-            *
-          </span>
+    <FieldState.Provider value={state}>
+      <div className="space-y-1.5">
+        <label htmlFor={id} className="block text-sm font-medium text-slate-800">
+          {label}
+          {required && (
+            <span className="text-red-600" aria-hidden>
+              {' '}
+              *
+            </span>
+          )}
+        </label>
+        {children(id, hintId)}
+        {(hint || error) && (
+          <p
+            id={hintId}
+            role={error ? 'alert' : undefined}
+            className={cx('text-xs', error ? 'text-red-700' : 'text-slate-500')}
+          >
+            {error ?? hint}
+          </p>
         )}
-      </label>
-      {children(id, hintId)}
-      {(hint || error) && (
-        <p id={hintId} className={cx('text-xs', error ? 'text-red-700' : 'text-slate-500')}>
-          {error ?? hint}
-        </p>
-      )}
-    </div>
+      </div>
+    </FieldState.Provider>
   );
 }
 
 const inputCls =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100';
 export const Input = (p: InputHTMLAttributes<HTMLInputElement>) => (
-  <input {...p} className={cx(inputCls, p.className)} />
+  <input {...useFieldState()} {...p} className={cx(inputCls, p.className)} />
 );
 export const Textarea = (p: TextareaHTMLAttributes<HTMLTextAreaElement>) => (
-  <textarea rows={4} {...p} className={cx(inputCls, p.className)} />
+  <textarea rows={4} {...useFieldState()} {...p} className={cx(inputCls, p.className)} />
 );
 export const Select = (p: SelectHTMLAttributes<HTMLSelectElement>) => (
-  <select {...p} className={cx(inputCls, p.className)} />
+  <select {...useFieldState()} {...p} className={cx(inputCls, p.className)} />
 );
 
 export function Alert({ kind = 'error', children }: { kind?: 'error' | 'success' | 'info'; children: ReactNode }) {
@@ -260,17 +274,28 @@ export function Stars({ value, label }: { value: number | null; label?: string }
   );
 }
 
+/** Star rating as an ARIA radio group: one tab stop, arrow keys move and select (like native radios) */
 export function StarInput({ label, value, onChange }: { label: string; value: number; onChange: (n: number) => void }) {
+  const group = useRef<HTMLDivElement>(null);
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+    const next = step ? Math.min(5, Math.max(1, (value || 0) + step)) : e.key === 'Home' ? 1 : e.key === 'End' ? 5 : 0;
+    if (!next) return;
+    e.preventDefault();
+    onChange(next);
+    group.current?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next - 1]?.focus();
+  };
   return (
     <fieldset>
       <legend className="text-sm font-medium text-slate-800">{label}</legend>
-      <div className="mt-1 flex gap-1" role="radiogroup" aria-label={label}>
+      <div ref={group} className="mt-1 flex gap-1" role="radiogroup" aria-label={label} onKeyDown={onKeyDown}>
         {[1, 2, 3, 4, 5].map((n) => (
           <button
             key={n}
             type="button"
             role="radio"
             aria-checked={value === n}
+            tabIndex={n === (value || 1) ? 0 : -1}
             aria-label={`${n} star${n > 1 ? 's' : ''}`}
             onClick={() => onChange(n)}
             className="rounded p-0.5"
@@ -311,6 +336,7 @@ export function TagInput({
     setDraft('');
   };
   const listId = useId();
+  const fieldState = useFieldState();
   return (
     <div className="rounded-lg border border-slate-300 bg-white p-2 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-100">
       <div className="flex flex-wrap gap-1.5">
@@ -331,6 +357,7 @@ export function TagInput({
           </span>
         ))}
         <input
+          {...fieldState}
           id={id}
           aria-describedby={describedBy}
           list={listId}
